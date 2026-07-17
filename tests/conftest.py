@@ -2,7 +2,7 @@
 
 Two test fonts back the suite:
 
-* **noto_subset** — a session-scoped subset of vendor Noto Sans JP variable,
+* **noto_subset** — a session-scoped subset of vendor Noto Sans TC variable,
   trimmed to a curated codepoint slice that exercises kana / CJK / punct /
   vertical-alternate / palt code paths. Subsetting once per session keeps
   the per-test cost in the millisecond range while still hitting real
@@ -30,7 +30,7 @@ from fontTools.ttLib import TTFont
 
 
 REPO = Path(__file__).resolve().parents[1]
-NOTO_VARIABLE_PATH = REPO / "vendor" / "fonts" / "Noto_Sans_JP" / "NotoSansJP-VariableFont_wght.ttf"
+NOTO_VARIABLE_PATH = REPO / "vendor" / "fonts" / "Noto_Sans_TC" / "NotoSansTC-VariableFont_wght.ttf"
 
 
 # ---------------------------------------------------------------------------
@@ -56,6 +56,9 @@ _TEST_CODEPOINTS = [
     0x30FB,                   # ・ middle dot (katakana-block punctuation)
     0x4E00, 0x6F22,           # 一 漢 (CJK ideographs)
     0xFF21,                   # Ａ fullwidth A
+    0xFE10, 0xFE11, 0xFE12,   # ︐ ︑ ︒ vertical forms — keep TC vkrn pairs
+                              # alive in the subset (vkrn pairs vert kana
+                              # alternates against these forms)
 ]
 
 

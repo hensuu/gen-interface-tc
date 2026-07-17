@@ -1,13 +1,13 @@
 # Site
 
-This is the landing and font inspection site for Gen Interface JP. It covers
+This is the landing and font inspection site for Gen Interface TC. It covers
 weight and family comparisons, reading samples, HarfBuzz shaping checks, and
 the GitHub Release download entry point.
 
 The site loads the published web font CSS from npm through jsDelivr:
 
 ```html
-<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/gen-interface-jp@latest/cdn/all.css">
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/gen-interface-tc@latest/cdn/all.css">
 ```
 
 Local `dist/ttf/` outputs are not required for site development or
@@ -52,13 +52,13 @@ bundle font files for site display.
 The download button defaults to the latest GitHub Release asset:
 
 ```text
-https://github.com/yamatoiizuka/gen-interface-jp/releases/latest/download/GenInterfaceJP.zip
+https://github.com/hensuu/gen-interface-tc/releases/latest/download/GenInterfaceTC.zip
 ```
 
 Override it at build time:
 
 ```bash
-VITE_DOWNLOAD_URL="https://example.com/GenInterfaceJP.zip" \
+VITE_DOWNLOAD_URL="https://example.com/GenInterfaceTC.zip" \
 VITE_DOWNLOAD_LABEL="Download" \
 npm run build
 ```

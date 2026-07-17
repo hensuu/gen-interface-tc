@@ -39,7 +39,7 @@ from fontTools.ttLib.tables import otTables
 #   vpal  - proportional alternate widths (vertical)
 #   halt  - alternate metrics (horizontal, ½-width / pseudo-half)
 #   vhal  - alternate metrics (vertical)
-#   vkrn  - vertical kerning; disabled for Gen Interface JP's fallback
+#   vkrn  - vertical kerning; disabled for Gen Interface TC's fallback
 #           vertical writing behavior
 PROP_FEATURES = {"palt", "vpal", "halt", "vhal", "vkrn"}
 
@@ -47,7 +47,7 @@ SS09_FEATURE_TAG = "ss09"
 SS09_ALTERNATE_SUFFIX = ".ss09"
 SS09_UI_NAMES = {
     "en": "Half-width punctuation",
-    "ja": "約物半角",
+    "zh-TW": "半形標點",
 }
 
 
@@ -103,7 +103,7 @@ def make_proportional(
     ``palt`` feature. By default those glyphs are not baked. When
     ``runtime_palt_base_scale`` is non-zero, that fraction is baked into the
     base hmtx and only the remaining delta is reinstalled as live ``palt``.
-    This lets selected yakumono stay somewhat tight when ``palt`` is disabled
+    This lets selected punctuation stay somewhat tight when ``palt`` is disabled
     while preserving the full palt result when it is enabled.
     Callers that migrate the residual elsewhere can set
     ``install_runtime_palt=False`` while keeping the base bake behavior.
@@ -280,6 +280,12 @@ def _read_single_pos_feature(
     for fr in gpos.table.FeatureList.FeatureRecord:
         if fr.FeatureTag == feature_tag:
             lookup_indices.extend(fr.Feature.LookupListIndex)
+
+    # Noto Sans TC registers one FeatureRecord per script/langsys pair, all
+    # referencing the same lookup. A shaping engine only applies the feature
+    # for the single active langsys, so a lookup shared across records must be
+    # read once; only distinct lookups within one applied feature accumulate.
+    lookup_indices = list(dict.fromkeys(lookup_indices))
 
     if not lookup_indices:
         return {}
@@ -740,13 +746,13 @@ def _install_single_subst_feature(
 
 
 def _stylistic_set_feature_params(font: TTFont):
-    """Return FeatureParams for the Japanese UI label of ss09."""
+    """Return FeatureParams for the localized UI label of ss09."""
     # mac=False: fontTools would otherwise add Macintosh (platformID 1)
     # records alongside the Windows ones. ofl-font-baker 0.4.8+ strips all
     # Mac name records from merged output, and this UI label is installed
     # after the merge — keep the font consistently Windows-Unicode-only.
     # Illustrator/InDesign read stylistic-set labels from the Windows
-    # records (en 0x409 / ja 0x411), so the visible ss09 name is unchanged.
+    # records (en 0x409 / zh-TW 0x404), so the visible ss09 name is unchanged.
     name_id = font["name"].addMultilingualName(
         SS09_UI_NAMES,
         ttFont=font,

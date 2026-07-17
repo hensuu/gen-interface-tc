@@ -2,28 +2,28 @@ import { useState, useSyncExternalStore } from "react";
 import { SectionHead } from "./SectionHead";
 import { Slider } from "./Slider";
 
-type TesterRow = { weight: number; label: string; en: string; jp: string };
+type TesterRow = { weight: number; label: string; en: string; zh: string };
 
-// Split into separate en/jp halves so the mobile layout can break between
+// Split into separate en/zh halves so the mobile layout can break between
 // them — desktop joins with a space, mobile joins with a newline.
 const ROWS: TesterRow[] = [
-  { weight: 100, label: "Thin", en: "Gyroscope", jp: "ジャイロスコープ" },
-  { weight: 200, label: "ExtraLight", en: "Central Gate", jp: "中央改札" },
-  { weight: 300, label: "Light", en: "Driving Range", jp: "航続可能距離" },
-  { weight: 400, label: "Regular", en: "Depth 123m", jp: "水深 123m" },
-  { weight: 500, label: "Medium", en: "Breakfast Included", jp: "朝食付き" },
+  { weight: 100, label: "Thin", en: "Gyroscope", zh: "陀螺儀" },
+  { weight: 200, label: "ExtraLight", en: "Central Gate", zh: "中央驗票閘門" },
+  { weight: 300, label: "Light", en: "Driving Range", zh: "續航里程" },
+  { weight: 400, label: "Regular", en: "Depth 123m", zh: "水深 123m" },
+  { weight: 500, label: "Medium", en: "Breakfast Included", zh: "附早餐" },
   {
     weight: 600,
     label: "SemiBold",
     en: "Cruise Control",
-    jp: "オートクルーズ",
+    zh: "定速巡航",
   },
-  { weight: 700, label: "Bold", en: "Thermography", jp: "サーモグラフィー" },
+  { weight: 700, label: "Bold", en: "Thermography", zh: "熱顯像儀" },
   {
     weight: 800,
     label: "ExtraBold",
-    en: "Tokyo Clear 27℃",
-    jp: "東京 晴れ 27℃",
+    en: "Taipei Clear 27℃",
+    zh: "台北 晴 27℃",
   },
 ];
 
@@ -42,8 +42,8 @@ function useMediaQuery(query: string): boolean {
   );
 }
 
-const FAMILY_NORMAL = "'Gen Interface JP', sans-serif";
-const FAMILY_DISPLAY = "'Gen Interface JP Display', sans-serif";
+const FAMILY_NORMAL = "'Gen Interface TC', sans-serif";
+const FAMILY_DISPLAY = "'Gen Interface TC Display', sans-serif";
 
 const SIZE_MIN = 16;
 const SIZE_MAX = 128;
@@ -57,7 +57,7 @@ type TesterRowsProps = {
 
 function createInitialValues(sep: string): Record<string, string> {
   return Object.fromEntries(
-    ROWS.map(({ label, en, jp }) => [label, `${en}${sep}${jp}`]),
+    ROWS.map(({ label, en, zh }) => [label, `${en}${sep}${zh}`]),
   );
 }
 

@@ -17,7 +17,7 @@ This target runs:
 
 ```bash
 PYTHONPATH=src python3 -m font.build
-PYTHONPATH=src python3 -m webfont.build --all --clean --strategy google-japanese
+PYTHONPATH=src python3 -m webfont.build --all --clean --strategy google-traditional-chinese
 PYTHONPATH=src python3 -m release.build
 ```
 
@@ -56,7 +56,7 @@ The npm cache defaults to the repository-local `.npm-cache/` directory. Override
 it with `NPM_CACHE` if needed:
 
 ```bash
-make npm-pack NPM_CACHE=/tmp/gen-interface-jp-npm-cache
+make npm-pack NPM_CACHE=/tmp/gen-interface-tc-npm-cache
 ```
 
 ## GitHub Release Assets
@@ -65,7 +65,7 @@ GitHub Release assets are written to:
 
 ```text
 dist/release/github/
-  GenInterfaceJP-<version>.zip   # TTF, all weights × both families
+  GenInterfaceTC-<version>.zip   # TTF, all weights × both families
 ```
 
 The asset filename embeds the version so each release can be linked
@@ -81,8 +81,8 @@ Release with the `gh` CLI:
 
 ```bash
 # Create a new release
-gh release create v<version> dist/release/github/GenInterfaceJP-<version>.zip \
-  --title "Gen Interface JP v<version>" \
+gh release create v<version> dist/release/github/GenInterfaceTC-<version>.zip \
+  --title "Gen Interface TC v<version>" \
   --notes "Release notes..."
 
 # Or attach to an existing (e.g. draft) release
@@ -93,7 +93,7 @@ A draft can be created up front and assets attached afterwards:
 
 ```bash
 gh release create v<version> --draft --target main \
-  --title "Gen Interface JP v<version>" --notes "..."
+  --title "Gen Interface TC v<version>" --notes "..."
 make release
 gh release upload v<version> dist/release/github/*.zip --clobber
 # Review on the GitHub UI, then "Publish release"
@@ -102,7 +102,7 @@ gh release upload v<version> dist/release/github/*.zip --clobber
 The site download button defaults to:
 
 ```text
-https://github.com/yamatoiizuka/gen-interface-jp/releases/download/v<version>/GenInterfaceJP-<version>.zip
+https://github.com/hensuu/gen-interface-tc/releases/download/v<version>/GenInterfaceTC-<version>.zip
 ```
 
 Use `VITE_DOWNLOAD_URL` and `VITE_DOWNLOAD_LABEL` when building the site to
@@ -128,7 +128,7 @@ dist/release/npm/
   w/display/.../*.woff2
 
 dist/release/webfonts/
-  gen-interface-jp/
+  gen-interface-tc/
     all.css
     100.css ... 800.css
     display-100.css ... display-800.css
@@ -139,11 +139,11 @@ dist/release/webfonts/
     w/display/.../*.woff2
 ```
 
-For non-npm static hosting, copy `dist/release/webfonts/gen-interface-jp/` to
+For non-npm static hosting, copy `dist/release/webfonts/gen-interface-tc/` to
 the public directory. Example CSS path:
 
 ```text
-/webfonts/gen-interface-jp/all.css
+/webfonts/gen-interface-tc/all.css
 ```
 
 Publishing `dist/release/npm/` to npm makes the jsDelivr URL:
@@ -151,15 +151,15 @@ Publishing `dist/release/npm/` to npm makes the jsDelivr URL:
 ```html
 <link
   rel="stylesheet"
-  href="https://cdn.jsdelivr.net/npm/gen-interface-jp@latest/cdn/all.css"
+  href="https://cdn.jsdelivr.net/npm/gen-interface-tc@latest/cdn/all.css"
 />
 <link
   rel="stylesheet"
-  href="https://cdn.jsdelivr.net/npm/gen-interface-jp@latest/cdn/400.css"
+  href="https://cdn.jsdelivr.net/npm/gen-interface-tc@latest/cdn/400.css"
 />
 <link
   rel="stylesheet"
-  href="https://cdn.jsdelivr.net/npm/gen-interface-jp@latest/cdn/display-400.css"
+  href="https://cdn.jsdelivr.net/npm/gen-interface-tc@latest/cdn/display-400.css"
 />
 ```
 

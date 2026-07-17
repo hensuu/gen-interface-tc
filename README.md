@@ -1,17 +1,19 @@
-# Gen Interface JP
+# Gen Interface TC
 
-<p>English | <strong><a href="https://github.com/yamatoiizuka/gen-interface-jp/blob/main/README.ja.md">日本語</a></strong></p>
+<p>English | <strong><a href="https://github.com/hensuu/gen-interface-tc/blob/main/README.zh-Hant.md">繁體中文</a></strong></p>
 
-[![](https://data.jsdelivr.com/v1/package/npm/gen-interface-jp/badge)](https://www.jsdelivr.com/package/npm/gen-interface-jp)
+[![](https://data.jsdelivr.com/v1/package/npm/gen-interface-tc/badge)](https://www.jsdelivr.com/package/npm/gen-interface-tc)
 
-Gen Interface JP is a typeface designed for digital interfaces that aims to harmonize Latin script with Japanese. Blending Inter with Noto Sans JP, it ensures consistent readability across multiple languages.
+Gen Interface TC is a typeface designed for digital interfaces that aims to harmonize Latin script with Traditional Chinese. Blending Inter with Noto Sans TC, it ensures consistent readability across multiple languages.
+
+This project is a fork of [Gen Interface JP](https://github.com/yamatoiizuka/gen-interface-jp) with the Japanese source (Noto Sans JP) replaced by Traditional Chinese (Noto Sans TC).
 
 ## Overview
 
 ### 2 Families
 
-- **Gen Interface JP**: Body & UI
-- **Gen Interface JP Display**: Headings & display
+- **Gen Interface TC**: Body & UI
+- **Gen Interface TC Display**: Headings & display
 
 ### 8 Weights
 
@@ -29,7 +31,7 @@ Gen Interface JP is a typeface designed for digital interfaces that aims to harm
 In web projects, you can use web fonts simply by loading a stylesheet within the head.  
 With [subsetting similar to Google Fonts](https://developers.googleblog.com/google-fonts-launches-japanese-support/), we achieve faster display than a single bundled font file.
 
-#### Gen Interface JP
+#### Gen Interface TC
 
 ```html
 <!-- 
@@ -40,7 +42,7 @@ With [subsetting similar to Google Fonts](https://developers.googleblog.com/goog
   <link rel="preconnect" href="https://cdn.jsdelivr.net" crossorigin />
   <link
     rel="stylesheet"
-    href="https://cdn.jsdelivr.net/npm/gen-interface-jp@latest/cdn/400.css"
+    href="https://cdn.jsdelivr.net/npm/gen-interface-tc@latest/cdn/400.css"
   />
 </head>
 ```
@@ -48,12 +50,12 @@ With [subsetting similar to Google Fonts](https://developers.googleblog.com/goog
 ```css
 /* style.css */
 body {
-  font-family: "Gen Interface JP", sans-serif;
+  font-family: "Gen Interface TC", sans-serif;
   font-weight: 400; /* 100–800 */
 }
 ```
 
-#### Gen Interface JP Display
+#### Gen Interface TC Display
 
 ```html
 <!-- 
@@ -64,7 +66,7 @@ body {
   <link rel="preconnect" href="https://cdn.jsdelivr.net" crossorigin />
   <link
     rel="stylesheet"
-    href="https://cdn.jsdelivr.net/npm/gen-interface-jp@latest/cdn/display-800.css"
+    href="https://cdn.jsdelivr.net/npm/gen-interface-tc@latest/cdn/display-800.css"
   />
 </head>
 ```
@@ -73,7 +75,7 @@ body {
 /* style.css */
 h1,
 h2 {
-  font-family: "Gen Interface JP Display", sans-serif;
+  font-family: "Gen Interface TC Display", sans-serif;
   font-weight: 800; /* 100–800 */
 }
 ```
@@ -81,8 +83,8 @@ h2 {
 ### CSS List
 
 - `all.css`: All 16 weights
-- `400.css`: Gen Interface JP Regular (400)
-- `display-400.css`: Gen Interface JP Display Regular (400)
+- `400.css`: Gen Interface TC Regular (400)
+- `display-400.css`: Gen Interface TC Display Regular (400)
 
 Use `cdn/*.css` files when linking directly from jsDelivr. Use plain `.css`
 files after npm install or when self-hosting so they keep relative `./w/...`
@@ -97,7 +99,7 @@ src/
   release/    # GitHub Release / npm packaging
 site/         # Landing page and font preview site
 vendor/
-  fonts/      # Inter and Noto Sans JP source fonts
+  fonts/      # Inter and Noto Sans TC source fonts
   nam-files/  # googlefonts/nam-files data for subsetting
 docs/
   ARCHITECTURE.md  # Full build pipeline spec
@@ -125,5 +127,6 @@ Items under `vendor/` follow their bundled licenses.
 
 ## References
 
-- [Noto Sans JP](https://github.com/notofonts/noto-cjk)
+- [Noto Sans TC](https://github.com/notofonts/noto-cjk)
 - [Inter](https://github.com/rsms/inter)
+- [Gen Interface JP](https://github.com/yamatoiizuka/gen-interface-jp) (upstream project)

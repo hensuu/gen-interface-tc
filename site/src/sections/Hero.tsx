@@ -1,10 +1,10 @@
 import { DOWNLOAD_LABEL, DOWNLOAD_URL } from "../config";
 
-export const HERO_TITLE = "Gen Interface JP";
-export const HERO_COPY_JA =
-  "Gen Interface JP は、デジタルインターフェースのために設計された、欧文と和文の調和を目指す書体です。明快な UI 用書体である Inter に Noto Sans JP の和文グリフを合わせ、多言語環境で一貫した読みやすさを実現します。";
+export const HERO_TITLE = "Gen Interface TC";
+export const HERO_COPY_ZH =
+  "Gen Interface TC 是為數位介面而設計、追求西文與繁體中文和諧共存的字型。以清晰的 UI 字型 Inter 為基礎，搭配 Noto Sans TC 的漢字字形，在多語言環境中實現一致的易讀性。";
 export const HERO_COPY_EN =
-  "Gen Interface JP is a typeface designed for digital interfaces that aims to harmonize Latin script with Japanese. Blending Inter with Noto Sans JP, it ensures consistent readability across multiple languages.";
+  "Gen Interface TC is a typeface designed for digital interfaces that aims to harmonize Latin script with Traditional Chinese. Blending Inter with Noto Sans TC, it ensures consistent readability across multiple languages.";
 
 export function Hero() {
   return (
@@ -20,7 +20,7 @@ export function Hero() {
         </a>
 
         <div className="hero__descs">
-          <p className="hero__desc hero__desc--jp">{HERO_COPY_JA}</p>
+          <p className="hero__desc hero__desc--zh">{HERO_COPY_ZH}</p>
           <p className="hero__desc hero__desc--en">{HERO_COPY_EN}</p>
         </div>
       </div>

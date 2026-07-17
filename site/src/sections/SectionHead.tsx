@@ -1,10 +1,10 @@
 type Props = {
   name: string
-  jp?: string
+  zh?: string
   small?: boolean
 }
 
-export function SectionHead({ name, jp, small }: Props) {
+export function SectionHead({ name, zh, small }: Props) {
   return (
     <header className="section-head">
       <div className="section-head__rules" aria-hidden="true">
@@ -15,9 +15,9 @@ export function SectionHead({ name, jp, small }: Props) {
         <h2 className={`section-head__title${small ? ' section-head__title--small' : ''}`}>
           {name}
         </h2>
-        {jp && (
+        {zh && (
           <h2 className={`section-head__title${small ? ' section-head__title--small' : ''}`}>
-            {jp}
+            {zh}
           </h2>
         )}
       </div>

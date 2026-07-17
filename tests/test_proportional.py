@@ -461,7 +461,7 @@ class TestRemovePropFeatures:
 # ---------------------------------------------------------------------------
 
 class TestInstallSS09Punctuation:
-    """GSUB ss09 construction for optional yakumono spacing."""
+    """GSUB ss09 construction for optional punctuation spacing."""
 
     def test_installs_ss09_alternates_and_feature_name(self, synthetic_ttf):
         _install_synthetic_pairpos_kern(
@@ -486,7 +486,7 @@ class TestInstallSS09Punctuation:
             for name in synthetic_ttf["name"].names
             if name.nameID == ui_name_id
         }
-        assert "約物半角" in names
+        assert "半形標點" in names
         assert _feature_record(synthetic_ttf, "GPOS", "kern")
 
     def test_ss09_ui_name_is_windows_only(self, synthetic_ttf):
@@ -510,7 +510,7 @@ class TestInstallSS09Punctuation:
             (name.langID, name.toUnicode()) for name in ui_records
         }
         assert (0x409, "Half-width punctuation") in langs
-        assert (0x411, "約物半角") in langs
+        assert (0x404, "半形標點") in langs
 
     def test_installs_ss09_alternates_with_vmtx_metrics(self, synthetic_ttf):
         vmtx = newTable("vmtx")

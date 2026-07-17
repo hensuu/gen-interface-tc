@@ -175,8 +175,8 @@ class TestBuildCli:
 
         assert normal_inst != display_inst
         assert normal_prop != display_prop
-        assert "GenInterfaceJP-Bold" in normal_inst
-        assert "GenInterfaceJPDisplay-Bold" in display_inst
+        assert "GenInterfaceTC-Bold" in normal_inst
+        assert "GenInterfaceTCDisplay-Bold" in display_inst
 
     def test_parallel_subprocess_forces_serial_child_build(self):
         command = _parallel_task_command(("normal", 400, "Regular", 465, 1, 16))
@@ -189,9 +189,9 @@ class TestBuildCli:
         display_path = _final_ttf_path(FAMILIES["display"], "Regular")
 
         assert normal_path != display_path
-        assert normal_path.endswith("Gen Interface JP/GenInterfaceJP-Regular.ttf")
+        assert normal_path.endswith("Gen Interface TC/GenInterfaceTC-Regular.ttf")
         assert display_path.endswith(
-            "Gen Interface JP Display/GenInterfaceJPDisplay-Regular.ttf"
+            "Gen Interface TC Display/GenInterfaceTCDisplay-Regular.ttf"
         )
 
 
@@ -243,9 +243,9 @@ class TestProjectVersionMetadata:
         assert _project_version() == match.group(1)
 
     def test_final_output_metadata_forwards_version_to_font_baker(self):
-        output = _final_output_metadata("Gen Interface JP", 400, "1.2.3")
+        output = _final_output_metadata("Gen Interface TC", 400, "1.2.3")
 
-        assert output["familyName"] == "Gen Interface JP"
+        assert output["familyName"] == "Gen Interface TC"
         assert output["weight"] == 400
         assert output["metricsSource"] == "sub"
         assert output["upm"] == TARGET_UPM
@@ -518,7 +518,7 @@ class TestGetVertAlternates:
     """GSUB vert/vrt2 lookup walking."""
 
     def test_returns_non_empty_for_noto(self, noto_subset):
-        # Noto Sans JP has vert/vrt2 features for vertical text shaping;
+        # Noto Sans TC has vert/vrt2 features for vertical text shaping;
         # subset should preserve at least some entries.
         alts = _get_vert_alternates(noto_subset)
         assert len(alts) > 0
@@ -1013,7 +1013,7 @@ class TestApplyTracking:
 # ---------------------------------------------------------------------------
 
 class TestPaltSymbolPolicy:
-    """Full palt is baked by default; selected yakumono keeps an ss09 residual."""
+    """Full palt is baked by default; selected punctuation keeps an ss09 residual."""
 
     def test_tracking_only_symbols_are_implicit_palt_entries(self):
         palt = _vendor_palt()
@@ -1025,7 +1025,9 @@ class TestPaltSymbolPolicy:
             "uniFF10", "uniFF19", "uniFF21", "uniFF2C",
             "uniFF2E", "uniFF3A", "uniFF41", "uniFF56",
             "uniFF58", "uniFF5A", "uniFF3E",
-            "uniFFE5", "uni2027", "uni2035",
+            # Noto Sans TC maps U+2027 (and U+30FB) onto `periodcentered`
+            # rather than a dedicated uni2027 glyph.
+            "uniFFE5", "periodcentered", "uni2035",
         ):
             assert glyph_name in palt
 
@@ -1201,7 +1203,10 @@ class TestPaltSymbolPolicy:
 
     def test_middle_dot_split_inherits_baseline_vhal(self):
         adjustments = dict(_get_baseline_vhal())
-        split_source = "uni2027"
+        # In Noto Sans TC, U+30FB (・) shares the `periodcentered` glyph
+        # (also mapped from U+00B7 / U+2027) before the build splits it
+        # into a dedicated uni30FB glyph.
+        split_source = "periodcentered"
 
         assert split_source in adjustments
         if split_source in adjustments:
@@ -1242,7 +1247,7 @@ class TestPaltSymbolPolicy:
                 glyph.coordinates[i] = (x, round(y * scale + offset))
             glyph.recalcBounds(glyf)
 
-    def test_vertical_body_glyphs_include_japanese_not_latin(self, synthetic_ttf):
+    def test_vertical_body_glyphs_include_cjk_not_latin(self, synthetic_ttf):
         glyphs = _vertical_body_glyphs(synthetic_ttf)
 
         assert "uni3042" in glyphs

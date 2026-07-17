@@ -37,10 +37,19 @@ export function Footer() {
               Rasmus Andersson
             </span>
             <span className="footer__credit-label footer__credit-row-3-label">
-              Gen Interface JP:
+              Gen Interface TC:
             </span>
             <span className="footer__credit-value footer__credit-row-3-value">
-              Composed by{" "}
+              Based on{" "}
+              <a
+                className="footer__credit-link"
+                href="https://github.com/yamatoiizuka/gen-interface-jp"
+                target="_blank"
+                rel="noreferrer"
+              >
+                Gen Interface JP
+              </a>{" "}
+              by{" "}
               <a
                 className="footer__credit-link"
                 href="https://yamatoiizuka.com"
@@ -65,11 +74,11 @@ export function Footer() {
             <span className="footer__credit-value footer__credit-row-4-value">
               <a
                 className="footer__credit-link"
-                href="https://github.com/yamatoiizuka/gen-interface-jp"
+                href="https://github.com/hensuu/gen-interface-tc"
                 target="_blank"
                 rel="noreferrer"
               >
-                yamatoiizuka/gen-interface-jp
+                hensuu/gen-interface-tc
               </a>
             </span>
             <span className="footer__credit-label footer__coffee-label">

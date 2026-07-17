@@ -1,9 +1,9 @@
 #!/usr/bin/env python3
 """
-Build Gen Interface JP font families.
+Build Gen Interface TC font families.
 
 Shared pipeline per weight:
-  1. Bake Noto Sans JP variable → static TTF  (font-baker, base-only,
+  1. Bake Noto Sans TC variable → static TTF  (font-baker, base-only,
                                                 metadataMode=inheritBase,
                                                 output.upm=2048)
   2. Convert to proportional metrics           (palt-based, proportional.py)
@@ -14,8 +14,8 @@ Shared pipeline per weight:
   6. Validate final cmap / glyph order / layout-table integrity
 
 Families:
-  - Gen Interface JP         : Inter       + proportional Noto, tracking +30 (kana/punct +45, vertical JP +9) at 1000 UPM
-  - Gen Interface JP Display : InterDisplay + proportional Noto, tracking +0
+  - Gen Interface TC         : Inter       + proportional Noto, tracking +30 (kana/punct +45, vertical CJK +9) at 1000 UPM
+  - Gen Interface TC Display : InterDisplay + proportional Noto, tracking +0
 
 Outputs TTF into dist/ttf/. Web delivery (subset WOFF2 chunks served via
 unicode-range) is generated separately by the webfont module from these
@@ -54,7 +54,7 @@ from .proportional import (
 # UPM policy
 # ---------------------------------------------------------------------------
 
-# Noto Sans JP's source data is 1000 UPM, but Inter / Inter Display are 2048
+# Noto Sans TC's source data is 1000 UPM, but Inter / Inter Display are 2048
 # UPM. Bake Noto intermediates and final merged fonts at Inter's native UPM so
 # Latin outlines and metrics do not get rounded down to the Noto grid.
 SOURCE_UPM = 1000
@@ -115,7 +115,7 @@ def _assert_target_upm(font: TTFont, path: str) -> None:
 
 # (output_weight, weight_name, noto_wght_axis_value)
 #
-# The third column is the wght-axis location used to instantiate Noto Sans JP.
+# The third column is the wght-axis location used to instantiate Noto Sans TC.
 # Most Latin sources use Inter's discrete static masters. Thin and ExtraBold
 # are special-cased below to use InterVariable instances at wght=125/775 while
 # keeping public metadata at 100/800. Noto's variable axis is non-linear:
@@ -153,8 +153,8 @@ TRACKING_IGNORE_CODEPOINTS = (
     "U+FFE3",          # ￣ FULLWIDTH MACRON
 )
 
-# These yakumono punctuation/symbol glyphs keep a reduced baked base metric
-# and expose the former palt residual through the ss09 "約物半角" stylistic set
+# These punctuation/symbol glyphs keep a reduced baked base metric
+# and expose the former palt residual through the ss09 "半形標點" stylistic set
 # instead of receiving hand-tuned hmtx spacing. They still receive tracking.
 PALT_FEATURE_CHARS = (
     "、", "。", "，", "．",
@@ -170,14 +170,14 @@ PALT_FEATURE_CHARS = (
     "＇", "＊", "＾", "｀", "￥",
 )
 
-# Optional ss09 yakumono still need a reasonably tight default when callers do
+# Optional ss09 punctuation still need a reasonably tight default when callers do
 # not enable the feature. Bake this fraction into hmtx, then expose only the
 # remaining palt delta through ss09 alternates.
 RUNTIME_PALT_BASE_SCALE = 0.34
 
 # Noto's weight-dependent palt FeatureVariation changes Bold/ExtraBold spacing
 # abruptly. Use the baseline vendor palt as the source of truth for every
-# weight, matching the historical Gen Interface JP spacing policy.
+# weight, matching the historical Gen Interface TC spacing policy.
 _baseline_palt_cache: dict[str, tuple[int, int]] | None = None
 _baseline_vhal_cache: dict[str, tuple[int, int]] | None = None
 
@@ -236,7 +236,7 @@ DISPLAY_PALT_SPACE_ADJUSTMENTS = PALT_SPACE_ADJUSTMENTS
 
 FAMILIES = {
     "normal": {
-        "familyName": "Gen Interface JP",
+        "familyName": "Gen Interface TC",
         "interPrefix": "Inter",
         "interFamilyName": "Inter",
         "interOpsz": 14,
@@ -245,7 +245,7 @@ FAMILIES = {
         "verticalTracking": NORMAL_VERTICAL_TRACKING,
         "trackingIgnore": TRACKING_IGNORE_CODEPOINTS,
         "runtimePalt": PALT_FEATURE_CHARS,
-        "folderPrefix": "GenInterfaceJP",
+        "folderPrefix": "GenInterfaceTC",
         # Per-glyph sidebearing tweaks applied after tracking. Map a
         # codepoint (int) or single-char string to a (lsb_delta, rsb_delta)
         # pair in design units. Positive deltas add whitespace, negative
@@ -257,7 +257,7 @@ FAMILIES = {
         },
     },
     "display": {
-        "familyName": "Gen Interface JP Display",
+        "familyName": "Gen Interface TC Display",
         "interPrefix": "InterDisplay",
         "interFamilyName": "Inter Display",
         "interOpsz": 32,
@@ -266,7 +266,7 @@ FAMILIES = {
         "verticalTracking": DISPLAY_VERTICAL_TRACKING,
         "trackingIgnore": TRACKING_IGNORE_CODEPOINTS,
         "runtimePalt": PALT_FEATURE_CHARS,
-        "folderPrefix": "GenInterfaceJPDisplay",
+        "folderPrefix": "GenInterfaceTCDisplay",
         "glyphSpacing": {
             **DISPLAY_PALT_SPACE_ADJUSTMENTS,
             "く": (30, 0),
@@ -282,7 +282,7 @@ ROOT = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__)
 VENDOR_FONTS = os.path.join(ROOT, "vendor", "fonts")
 INTER_DIR = os.path.join(VENDOR_FONTS, "Inter-4.1", "extras", "ttf")
 INTER_VARIABLE = os.path.join(VENDOR_FONTS, "Inter-4.1", "InterVariable.ttf")
-NOTO_VARIABLE = os.path.join(VENDOR_FONTS, "Noto_Sans_JP", "NotoSansJP-VariableFont_wght.ttf")
+NOTO_VARIABLE = os.path.join(VENDOR_FONTS, "Noto_Sans_TC", "NotoSansTC-VariableFont_wght.ttf")
 DIST = os.path.join(ROOT, "dist")
 DIST_TTF = os.path.join(DIST, "ttf")
 INTERMEDIATE = os.path.join(DIST, "intermediate")
@@ -434,7 +434,7 @@ def _final_output_metadata(
     weight_num: int,
     version: str,
 ) -> dict[str, object]:
-    """Return font-baker output metadata for the final Gen Interface JP TTF."""
+    """Return font-baker output metadata for the final Gen Interface TC TTF."""
     return {
         "familyName": family_name,
         "weight": weight_num,
@@ -443,8 +443,8 @@ def _final_output_metadata(
         "metricsSource": "sub",
         "upm": TARGET_UPM,
         "version": version,
-        "manufacturer": "Yamato Iizuka",
-        "manufacturerURL": "https://yamatoiizuka.com",
+        "manufacturer": "Gen Interface TC Project",
+        "manufacturerURL": "https://github.com/hensuu/gen-interface-tc",
     }
 
 
@@ -727,7 +727,7 @@ def _scale_gpos_x(st, scale: float) -> None:
     mark-anchor families (MarkArray / Mark1Array / Mark2Array, BaseArray).
     Subtable types not listed here — cursive attachment (type 3),
     contextual positioning (types 7 / 8), Extension (type 9 — handled by
-    the caller via subtable unwrapping) — are not used by Noto Sans JP
+    the caller via subtable unwrapping) — are not used by Noto Sans TC
     in any consequential way for our pipeline, so this targeted walk
     suffices.
     """
@@ -1004,7 +1004,7 @@ def _codepoints_for_entries(codepoint_entries: list | tuple | set | None) -> set
     return codepoints
 
 
-def _is_japanese_vertical_body_codepoint(cp: int) -> bool:
+def _is_cjk_vertical_body_codepoint(cp: int) -> bool:
     """Return True for glyphs whose vertical body should follow Noto scale."""
     return (
         _is_cjk_codepoint(cp)
@@ -1018,7 +1018,7 @@ def _is_japanese_vertical_body_codepoint(cp: int) -> bool:
 
 
 def _vertical_body_extra_codepoints() -> set[int]:
-    """Return configured Japanese punctuation/symbol codepoints outside blocks."""
+    """Return configured CJK punctuation/symbol codepoints outside blocks."""
     return _codepoints_for_entries(
         (
             *TRACKING_IGNORE_CODEPOINTS,
@@ -1036,7 +1036,7 @@ def _vertical_body_glyphs(font: TTFont) -> set[str]:
     glyphs = {
         glyph_name
         for cp, glyph_name in cmap.items()
-        if _is_japanese_vertical_body_codepoint(cp) or cp in extra_codepoints
+        if _is_cjk_vertical_body_codepoint(cp) or cp in extra_codepoints
     }
     glyphs.update(_get_vert_alternates(font))
     glyphs.update(SS09_VERTICAL_FEATURE_GLYPHS)
@@ -1076,7 +1076,7 @@ def _scale_vertical_body_metrics(
     baseline_offset: int,
     glyph_names: set[str] | None = None,
 ) -> int:
-    """Scale Japanese vertical body metrics after Noto outline scaling.
+    """Scale CJK vertical body metrics after Noto outline scaling.
 
     font-baker scales Noto outlines and applies the baseline offset during the
     final merge, but leaves vmtx advances/top sidebearings on the original
@@ -1128,7 +1128,7 @@ def _scale_vertical_body_metrics_after_merge(
     scale: float,
     baseline_offset: int,
 ) -> int:
-    """Apply Japanese vmtx body scaling to a merged final font on disk."""
+    """Apply CJK vmtx body scaling to a merged final font on disk."""
     font = TTFont(final_path)
     source_font = TTFont(source_path)
     try:
@@ -1151,7 +1151,7 @@ def _apply_vertical_tracking(
     tracking: int,
     glyph_names: set[str] | None = None,
 ) -> int:
-    """Add vertical advance to Japanese body glyphs without moving origins."""
+    """Add vertical advance to CJK body glyphs without moving origins."""
     if tracking == 0:
         return 0
     if "vmtx" not in font:
@@ -1271,7 +1271,7 @@ def _retarget_feature_adjustments(
     """Map codepoint-keyed feature records onto the final font's glyph names.
 
     This intentionally only retargets glyphs still encoded in the final cmap:
-    the ss09 yakumono policy is keyed by user-facing codepoints. Unencoded
+    the ss09 punctuation policy is keyed by user-facing codepoints. Unencoded
     alternates that need to survive merge-time renames are handled by
     ``_retarget_named_adjustments`` as a separate named fallback.
     """
@@ -1312,7 +1312,7 @@ def _refresh_ss09_feature_after_merge(
     ss09_vertical_by_codepoint: dict[int, tuple[int, int]],
     ss09_vertical_by_glyph: dict[str, tuple[int, int]],
 ) -> None:
-    """Install yakumono-only ss09 after merge.
+    """Install punctuation-only ss09 after merge.
 
     font-baker may rename colliding base glyphs in the final font. Rebuild the
     codepoint-keyed optional punctuation behavior against the final cmap so
@@ -1370,7 +1370,7 @@ def _apply_tracking(
     skipped so they keep their placement-only role intact.
 
     When *tracking_kana* is set, hiragana / katakana / punctuation glyphs
-    receive that value instead of *tracking*. The Gen Interface JP
+    receive that value instead of *tracking*. The Gen Interface TC
     families use this to give kana and punctuation a slightly looser
     rhythm than Latin — kana need more breathing room at small sizes
     to remain legible against the denser Han ideographs.
@@ -1575,8 +1575,8 @@ def _intermediate_paths(family: dict, weight_name: str) -> tuple[str, str]:
     """Return family-scoped intermediates so parallel builds never collide."""
     prefix = family["folderPrefix"]
     return (
-        os.path.join(INTERMEDIATE, f"{prefix}-{weight_name}-NotoSansJP-Inst.ttf"),
-        os.path.join(INTERMEDIATE, f"{prefix}-{weight_name}-NotoSansJP-Prop.ttf"),
+        os.path.join(INTERMEDIATE, f"{prefix}-{weight_name}-NotoSansTC-Inst.ttf"),
+        os.path.join(INTERMEDIATE, f"{prefix}-{weight_name}-NotoSansTC-Prop.ttf"),
     )
 
 
@@ -1587,7 +1587,7 @@ def _final_ttf_path(family: dict, weight_name: str) -> str:
 
 
 def build_one(family: dict, weight_num: int, weight_name: str, noto_wght: int) -> dict:
-    """Build a single weight of a Gen Interface JP family.
+    """Build a single weight of a Gen Interface TC family.
 
     Pipeline:
 
@@ -1604,7 +1604,7 @@ def build_one(family: dict, weight_num: int, weight_name: str, noto_wght: int) -
        symbols (※, ◯, ①, Ⓐ, …) on the Noto outline, and font-baker's
        glyph-name collision detection rescues cases like Inter's U+0298
        sharing the ``uni25CE`` glyph name with Noto's ◎. Output identity
-       is rewritten to "Gen Interface JP", Inter's vertical metrics drive
+       is rewritten to "Gen Interface TC", Inter's vertical metrics drive
        the merged hhea (``metricsSource: "sub"``), and our manufacturer /
        URL plus the project version get stamped into the final name/head
        metadata.
@@ -1629,7 +1629,7 @@ def build_one(family: dict, weight_num: int, weight_name: str, noto_wght: int) -
     # instance — family/italic/width inherit from the Noto base. `output.upm`
     # moves every Noto glyph, including unmapped vertical alternates, onto
     # Inter's 2048 UPM grid before the in-house spacing passes run.
-    print(f"    [1/3] Baking Noto Sans JP (wght={noto_wght})...")
+    print(f"    [1/3] Baking Noto Sans TC (wght={noto_wght})...")
     bake_config = {
         "baseFont": {
             "path": NOTO_VARIABLE,
@@ -1677,7 +1677,7 @@ def build_one(family: dict, weight_num: int, weight_name: str, noto_wght: int) -
             kana_desc += f" ({tracking_kana_design} at {SOURCE_UPM} UPM)"
         desc += f" ({kana_desc})"
     if vertical_tracking:
-        vertical_desc = f"vertical JP +{vertical_tracking}"
+        vertical_desc = f"vertical CJK +{vertical_tracking}"
         if font_upm != SOURCE_UPM:
             vertical_desc += f" ({vertical_tracking_design} at {SOURCE_UPM} UPM)"
         desc += f" ({vertical_desc})"
@@ -1720,7 +1720,7 @@ def build_one(family: dict, weight_num: int, weight_name: str, noto_wght: int) -
         if glyph_name not in mapped_vhal_glyphs
     }
 
-    # Bake Noto palt entries at full strength except ss09 yakumono, which
+    # Bake Noto palt entries at full strength except ss09 punctuation, which
     # receive a reduced baked base. Their residual is captured above and later
     # exposed as final ss09 alternates. Glyphs without palt keep original hmtx.
     make_proportional(
@@ -1815,7 +1815,7 @@ def build_one(family: dict, weight_num: int, weight_name: str, noto_wght: int) -
 def _parse_args(argv: list[str]) -> argparse.Namespace:
     parser = argparse.ArgumentParser(
         prog="python -m font.build",
-        description="Build Gen Interface JP TTFs.",
+        description="Build Gen Interface TC TTFs.",
     )
     parser.add_argument(
         "selection",

@@ -22,7 +22,7 @@ type TunerProps = {
   yShift: number;
 };
 
-/** "Raw Noto Sans JP, no transforms applied" — the start of the simulation. */
+/** "Raw Noto Sans TC, no transforms applied" — the start of the simulation. */
 const INITIAL_PARAMS: TunerProps = {
   wght: 400,
   scale: 1.0,
@@ -351,7 +351,7 @@ export function Composition() {
 
         <div className="composition__grid">
           <span className="composition__label">
-            ベース欧文書体
+            西文基底字體
             <br />
             Inter
           </span>
@@ -366,7 +366,7 @@ export function Composition() {
               ))}
               <CompositionGlyphText
                 className="composition__group-text composition__group-text--left composition__group-text--svg composition__group-text--reference"
-                shapeKey="jp-type"
+                shapeKey="tc-type"
                 ariaHidden
                 weight={DEFAULT_PARAMS.wght}
                 scale={DEFAULT_PARAMS.scale}
@@ -377,8 +377,8 @@ export function Composition() {
               />
               <CompositionGlyphText
                 className="composition__group-text composition__group-text--left composition__group-text--svg"
-                shapeKey="jp-type"
-                ariaLabel="書体"
+                shapeKey="tc-type"
+                ariaLabel="字體"
                 weight={p.wght}
                 scale={p.scale}
                 tracking={p.tracking}
@@ -410,9 +410,9 @@ export function Composition() {
           </div>
 
           <span className="composition__label">
-            和文書体
+            中文字體
             <br />
-            Noto Sans JP
+            Noto Sans TC
           </span>
           <div className="composition__group">
             <div className="composition__sub-group composition__sub-group--jp">
@@ -425,7 +425,7 @@ export function Composition() {
               ))}
               <CompositionGlyphText
                 className="composition__group-text composition__group-text--left composition__group-text--svg composition__group-text--reference"
-                shapeKey="jp-design"
+                shapeKey="tc-design"
                 ariaHidden
                 weight={DEFAULT_PARAMS.wght}
                 scale={DEFAULT_PARAMS.scale}
@@ -436,8 +436,8 @@ export function Composition() {
               />
               <CompositionGlyphText
                 className="composition__group-text composition__group-text--left composition__group-text--svg"
-                shapeKey="jp-design"
-                ariaLabel="デザイン"
+                shapeKey="tc-design"
+                ariaLabel="設計"
                 weight={p.wght}
                 scale={p.scale}
                 tracking={p.tracking}

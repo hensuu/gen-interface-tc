@@ -1,8 +1,8 @@
-# Gen Interface JP — Architecture
+# Gen Interface TC — Architecture
 
 ## Overview
 
-Gen Interface JP is a font build pipeline (no app, no UI). A `make` target
+Gen Interface TC is a font build pipeline (no app, no UI). A `make` target
 turns vendor sources into distributable TTF / WOFF2 / npm artifacts. Each
 weight passes through three Python stages, then a static demo site
 consumes the published webfont package.
@@ -13,7 +13,7 @@ consumes the published webfont package.
 │    vendor/fonts/Inter-4.1/extras/ttf/Inter-{Weight}.ttf            │
 │    vendor/fonts/Inter-4.1/extras/ttf/InterDisplay-{Weight}.ttf     │
 │    vendor/fonts/Inter-4.1/InterVariable.ttf                        │
-│    vendor/fonts/Noto_Sans_JP/NotoSansJP-VariableFont_wght.ttf      │
+│    vendor/fonts/Noto_Sans_TC/NotoSansTC-VariableFont_wght.ttf      │
 └─────────────────────────────┬──────────────────────────────────────┘
                               │
         ┌─────────────────────▼──────────────────────────┐
@@ -25,7 +25,7 @@ consumes the published webfont package.
         │         output.upm=2048                         │
         │             ↓                                   │
         │   [2/3] Proportionalise — proportional.py       │
-        │      palt → hmtx + yakumono ss09                │
+        │      palt → hmtx + punctuation ss09                │
         │         tracking (hmtx + normal-family vmtx)    │
         │         + strip extreme bbox                    │
         │             ↓                                   │
@@ -45,9 +45,9 @@ consumes the published webfont package.
                               │
         ┌─────────────────────▼──────────────────────────┐
         │  webfont/build.py — unicode-range subsetting    │
-        │     google-japanese strategy (default) →        │
+        │     google-traditional-chinese strategy (default) →        │
         │     all.css + per-weight CSS + WOFF2 chunks     │
-        │     dist/webfont/gen-interface-jp/              │
+        │     dist/webfont/gen-interface-tc/              │
         └─────────────────────┬───────────────────────────┘
                               │
         ┌─────────────────────▼──────────────────────────┐
@@ -73,8 +73,8 @@ For each (family, weight) in FAMILIES × WEIGHTS:
   → choose Inter source:
       - ExtraLight through Bold use vendor static Inter/InterDisplay TTFs
       - Thin and ExtraBold are instantiated from InterVariable.ttf:
-          Gen Interface JP         : opsz=14, wght=125 / 775
-          Gen Interface JP Display : opsz=32, wght=125 / 775
+          Gen Interface TC         : opsz=14, wght=125 / 775
+          Gen Interface TC Display : opsz=32, wght=125 / 775
         The generated static instances are stamped back to usWeightClass
         100 / 800 so output metadata follows the public weight names, not
         the internal wght-axis coordinates.
@@ -83,7 +83,7 @@ For each (family, weight) in FAMILIES × WEIGHTS:
                     through; only weight is stamped
   → reload inst, read baseline palt and vhal from Noto Variable and scale
     both to the active 2048-UPM build grid
-  → bake Noto palt at full strength except ss09 yakumono,
+  → bake Noto palt at full strength except ss09 punctuation,
     whose palt is split into a 34% baked base + 66% ss09 residual
     (glyphs without palt keep metrics)
   → make_proportional bakes palt → hmtx and removes palt/vpal/halt/vhal/vkrn;
@@ -92,7 +92,7 @@ For each (family, weight) in FAMILIES × WEIGHTS:
   → _apply_tracking widens advances + half-balances LSB
     using reverse-cmap kana / punctuation classification
     except repeatable no-gap symbols in family["trackingIgnore"]
-  → normal-family vertical tracking adds +9 design units to Japanese
+  → normal-family vertical tracking adds +9 design units to CJK
     vmtx advances before the Inter merge; Display stays at +0
   → _apply_glyph_spacing applies family["glyphSpacing"] sidebearing tweaks
   → _strip_extreme_glyphs neutralises vertical iteration marks 〱-〵
@@ -102,14 +102,14 @@ For each (family, weight) in FAMILIES × WEIGHTS:
                      keeps CJK-conventional symbols on Noto;
                      font-baker also auto-renames glyph-name collisions
                      (e.g. Inter U+0298 vs Noto U+25CE both `uni25CE`)
-                     family/weight stamped to "Gen Interface JP …"
+                     family/weight stamped to "Gen Interface TC …"
                      output.upm=2048 preserves Inter's native grid
                      metricsSource=sub anchors hhea on Inter
                      project version stamped into name metadata
                      manufacturer / manufacturerURL stamped
   → reload/save final TTF once so GSUB/GPOS coverage tables are ordered
     by the final merged glyph IDs
-  → install yakumono-only ss09 against final glyph names: horizontal
+  → install punctuation-only ss09 against final glyph names: horizontal
     alternates use palt residuals, while vertical-form alternates use full
     baseline vhal deltas; without optional spacing, vertical writing stays
     on the basic full-width grid
@@ -119,7 +119,7 @@ For each (family, weight) in FAMILIES × WEIGHTS:
   → add post-merge default-ignorable zero-width glyphs for U+200C, U+200D,
     and U+FE00-U+FE0F to format 4 / format 12 cmap tables. These empty glyphs
     prevent literal composers from rendering tofu for emoji variation
-    selectors or ZWJ after a base text symbol resolved to Gen Interface JP;
+    selectors or ZWJ after a base text symbol resolved to Gen Interface TC;
     format 14 UVS data is not modified.
   → validate final TTF integrity: .notdef at GID 0, maxp count, cmap targets,
     composite components, and GSUB/GPOS compilation
@@ -135,7 +135,7 @@ files are scoped by family and weight to keep parallel jobs from sharing paths.
 ```
 Read dist/ttf/{family}/{family}-{weight}.ttf
   → planner picks strategy:
-      google-japanese (default) — replays Google Fonts' Japanese
+      google-traditional-chinese (default) — replays Google Fonts' Traditional Chinese
                                   unicode-range slices (~120 chunks)
       gen              — hand-tuned slice plan
   → for each (family × weight × slice):
@@ -150,8 +150,8 @@ Read dist/ttf/{family}/{family}-{weight}.ttf
 ### 3. Package & Publish (`release.build`)
 
 ```
-require dist/ttf/ + dist/webfont/gen-interface-jp/
-  → zip GenInterfaceJP-<version>.zip (TTF, all weights × both families)
+require dist/ttf/ + dist/webfont/gen-interface-tc/
+  → zip GenInterfaceTC-<version>.zip (TTF, all weights × both families)
   → copy webfont package → npm/      (with package.json + README.md)
   → copy webfont package → webfonts/ (Pages-hosted mirror)
   → add cdn/*.css entrypoints with version-pinned jsDelivr WOFF2 URLs
@@ -181,23 +181,26 @@ carry palt records.
 
 Four sub-passes, all in-place on the inst:
 
-1. **palt baking / yakumono ss09** (`proportional.make_proportional`) — palt values are
+1. **palt baking / punctuation ss09** (`proportional.make_proportional`) — palt values are
    read from Noto Variable's baseline vendor palt, then scaled from Noto's
-   1000-UPM source grid to the active 2048-UPM build grid. Noto's Thin
+   1000-UPM source grid to the active 2048-UPM build grid. Noto Sans TC
+   registers one `palt` / `vhal` FeatureRecord per script/langsys pair, all
+   pointing at the same lookup; the reader deduplicates shared lookup indices
+   so a record is counted once per applied feature, not once per script. Noto's Thin
    through SemiBold palt records are identical, but Bold / ExtraBold switch
-   to a heavier FeatureVariation set; Gen Interface JP intentionally keeps
+   to a heavier FeatureVariation set; Gen Interface TC intentionally keeps
    the baseline palt coverage and values across every output weight so heavy
    weights do not abruptly tighten kana / fullwidth Latin.
    XPlacement/XAdvance pairs are added to LSB / advance, outlines shifted.
    Most Noto palt entries are
-   baked at full strength, but yakumono listed in `PALT_FEATURE_CHARS`
+   baked at full strength, but punctuation listed in `PALT_FEATURE_CHARS`
    is split: 34% of the palt adjustment is baked into `hmtx` so the glyph is
    still tightened by default, and the remaining 66% is held for a final
-   yakumono-only `ss09` stylistic set named "約物半角". The ss09 UI label
-   is written as Windows Unicode name records only (en 0x409 / ja 0x411,
+   punctuation-only `ss09` stylistic set named "半形標點". The ss09 UI label
+   is written as Windows Unicode name records only (en 0x409 / zh-TW 0x404,
    `mac=False`), matching ofl-font-baker 0.4.8+'s policy of shipping no
    Macintosh name records. For Noto's common
-   `XAdvance=-500` yakumono records at the 1000-UPM source scale, the
+   `XAdvance=-500` punctuation records at the 1000-UPM source scale, the
    equivalent 2048-UPM record is `-1024`; palt-off gets `-348` baked into
    the base advance and enabling `ss09` applies the remaining `-676`.
    Runtime `vpal` is not reinstalled and vertical `vkrn` is stripped.
@@ -226,7 +229,7 @@ Four sub-passes, all in-place on the inst:
    tracking value. The exceptions are ideograph-grid-aligned codepoints
    `U+3000` Ideographic Space, `U+FF0F` Fullwidth Solidus, and `U+FF3C`
    Fullwidth Reverse Solidus; they stay on base tracking (`+30` in the normal
-   family) rather than kana tracking so their advance aligns with kanji.
+   family) rather than kana tracking so their advance aligns with hanzi.
    Unencoded GSUB alternates fall back to tolerant `uniXXXX` glyph-name parsing.
    These constants are authored on the 1000-UPM design grid (`+30` / `+45` for
    the normal family) and scaled to the active UPM before application.
@@ -262,7 +265,7 @@ Four sub-passes, all in-place on the inst:
    through tracking and tightens only when the explicit `ss09` feature is
    enabled.
    The normal family also applies `verticalTracking = 9` design units to
-   Japanese vertical-body glyphs on the pre-merge Noto intermediate. This
+   CJK vertical-body glyphs on the pre-merge Noto intermediate. This
    updates only `vmtx.advanceHeight`; top sidebearing / vertical origin stay
    unchanged so the vertical display box is preserved while vertical text gets
    a slightly looser rhythm. The Display family keeps `verticalTracking = 0`.
@@ -295,14 +298,14 @@ lines up in width with Inter's cap-height — a
 typographic convention for Latin/CJK pairing where CJK is slightly down-scaled
 to feel proportionate.
 
-After the merge, Japanese vertical body metrics are recomputed as well:
+After the merge, CJK vertical body metrics are recomputed as well:
 Noto-source `vmtx` advance heights are scaled by `SCALE`, and top sidebearings
 are derived from the pre-merge vertical origin after applying the same
 baseline-based transform (`originY * SCALE + BASELINE_OFFSET`). This keeps the
 vertical writing body from staying at the original 2048-square while the
 outline has been optically scaled down. Any pre-merge vertical tracking already
 present in the source `vmtx` advance is carried through this same scale. ASCII Latin keeps its original vertical
-metrics; kana, CJK, fullwidth forms, Japanese punctuation, and vertical-form
+metrics; kana, CJK, fullwidth forms, CJK punctuation, and vertical-form
 alternates follow the Noto scale. If font-baker renamed a Noto/base glyph
 during merge, the metric pass resolves the source glyph through the shared
 Unicode codepoint and writes the scaled metric back to the final renamed glyph.
@@ -313,8 +316,8 @@ nameID 3 carry the same project/release version as the release zip / npm
 package / site metadata. OpenType version comparison only uses the leading
 `major.minor` numeric prefix, so a project version like `1.2.3` appears in
 name strings while `head.fontRevision` resolves to the numeric `1.2`
-prefix. `output.manufacturer = "Yamato Iizuka"`, `output.manufacturerURL =
-"https://yamatoiizuka.com"` stamp nameID 8 / 11 on every released TTF.
+prefix. `output.manufacturer = "Gen Interface TC Project"`, `output.manufacturerURL =
+"https://github.com/hensuu/gen-interface-tc"` stamp nameID 8 / 11 on every released TTF.
 After the merge, the TTF is reloaded and saved once with fontTools so
 GSUB/GPOS coverage tables are sorted against the final merged glyph order.
 Then the minimal runtime `ss09` behavior is rebuilt from codepoint-keyed
@@ -336,18 +339,18 @@ CJK fonts ship full-width: every glyph occupies the same em-square
 regardless of outline width, with `palt` GPOS narrowing kana / Latin
 optically at runtime. Apps that don't enable `palt` (Adobe's Japanese
 composer, browser fallbacks, anything treating CJK as monospaced for
-layout) miss those live adjustments. Gen Interface JP avoids a fully
+layout) miss those live adjustments. Gen Interface TC avoids a fully
 monospaced fallback by baking most palt values directly into `hmtx`, and by
-baking a reduced palt fraction for optional yakumono.
+baking a reduced palt fraction for optional punctuation.
 
 `make_proportional` bakes most `palt` values into the static `hmtx` so the
 font reads proportional everywhere. When `runtime_palt` is provided together
 with `runtime_palt_base_scale`, the build bakes that fraction of each runtime
 record into the base metrics. For the production build, `install_runtime_palt`
 is disabled so the residual is not exposed as live `palt`; instead it is
-captured by codepoint and later reinstalled as yakumono-only `ss09` after the
+captured by codepoint and later reinstalled as punctuation-only `ss09` after the
 Inter merge. The project uses
-`RUNTIME_PALT_BASE_SCALE = 0.34`, so palt-off yakumono is already partially
+`RUNTIME_PALT_BASE_SCALE = 0.34`, so palt-off punctuation is already partially
 tightened (`-348` for the common `-1024` palt advance on the 2048-UPM build
 grid) while enabling `ss09` reaches the former full Noto palt target.
 The production build uses `PALT_FEATURE_CHARS` (48 chars) for horizontal
@@ -357,7 +360,7 @@ because vertical coverage comes directly from Noto's baseline `vhal` records.
 Encoded records are captured by codepoint and unmapped vertical alternates by
 glyph name. Noto `vpal` / `vkrn` behavior is not carried into the final runtime
 surface. This avoids double-applying palt to baked kana / Latin while exposing
-optional yakumono spacing through horizontal and vertical `ss09`. Only TrueType outlines are supported
+optional punctuation spacing through horizontal and vertical `ss09`. Only TrueType outlines are supported
 — palt baking writes back to `glyf`, not CFF.
 Because the Inter merge can rename colliding base glyphs, the build captures
 horizontal residuals and encoded vhal records by codepoint before the merge,
@@ -376,11 +379,11 @@ LangSys's `FeatureIndex` array is re-keyed against the surviving records.
 After feature removal, lookup indices are pruned only when no surviving
 feature references them; shared lookups stay intact. Horizontal `kern`
 remains in GPOS, while `vkrn` is removed so default vertical writing stays on
-the basic body grid. Optional yakumono is handled as GSUB:
+the basic body grid. Optional punctuation is handled as GSUB:
 `_install_ss09_punctuation_feature` creates horizontal `.ss09` metric
 alternates from the former palt residual and vertical-form alternates whose
 `vmtx` deltas come from baseline `vhal`, then installs an `ss09` stylistic set
-with the UI name "約物半角". Existing horizontal PairPos kerning is extended
+with the UI name "半形標點". Existing horizontal PairPos kerning is extended
 to those alternates so `kern` continues to apply after substitution.
 Horizontal alternates copy their source glyphs' `vmtx` records, while
 vertical-form alternates apply the full vhal advance/placement delta. After `ss09` is
@@ -406,7 +409,7 @@ of new text frames.
 `U+3031-U+3035` explicitly, plus any glyph with `yMax > 1200` or
 `yMin < -400` on the 1000-UPM design grid. The thresholds are scaled to the
 active font UPM before comparison (about `yMax > 2458` / `yMin < -819` in the
-2048-UPM build). In Noto Sans JP the bbox outliers are
+2048-UPM build). In Noto Sans TC the bbox outliers are
 the full vertical iteration marks and their `vert` / `vrt2` alternates;
 the upper/lower-half remnants (`〳〴〵`) are removed by codepoint because
 they are vertical-only and can confuse Adobe's Japanese composer in
@@ -435,7 +438,7 @@ falls through to .notdef.
 
 This font is a **horizontal-only UI / body face**.
 
-- **Vertical typesetting / classical Japanese composition: not supported.**
+- **Vertical typesetting / classical CJK composition: not supported.**
 - Strict em-square compliance (Hiragino-style hhea = 880 / -120) is not
   pursued — `metricsSource: "sub"` inherits Inter's ratio (~1.21×em) so
   Vietnamese / accented Latin (~1.11×em) doesn't clip.
@@ -462,17 +465,17 @@ spawn path deadlocked under the full webfont task fan-out (issue #33).
 
 ### Strategies
 
-- **`google-japanese`** *(default)* — replays Google Fonts' Japanese
-  slicing strategy (`vendor/nam-files/slices/japanese_default.txt`).
+- **`google-traditional-chinese`** *(default)* — replays Google Fonts' Traditional Chinese
+  slicing strategy (`vendor/nam-files/slices/traditional-chinese_default.txt`).
   Same chunk boundaries as Google's hosted Noto, so coverage and cache
-  behaviour match what users already encounter on most Japanese sites.
-- **`gen`** — hand-tuned plan: Latin / kana / punct / JIS row 16-92 /
+  behaviour match what users already encounter on most Traditional Chinese sites.
+- **`gen`** — hand-tuned plan: Latin / core / kana / Big5 rows 0xA4-0xF9 /
   remaining Han split into `extra_han_slices` even chunks.
 
 ### Outputs
 
 ```
-dist/webfont/gen-interface-jp/
+dist/webfont/gen-interface-tc/
   all.css                # all weights × both families
   400.css                # normal Regular (one per weight)
   display-400.css        # display Regular (one per weight)
@@ -509,7 +512,7 @@ artifact set.
 Three downstream consumers, three outputs:
 
 - **GitHub Releases** (`dist/release/github/`) — single
-  `GenInterfaceJP-<version>.zip` containing all 16 TTFs (both families ×
+  `GenInterfaceTC-<version>.zip` containing all 16 TTFs (both families ×
   8 weights). The asset filename embeds the version so each release is
   linkable unambiguously even after a newer "latest" lands. Full
   single-file WOFF2 is intentionally not redistributed — web delivery
@@ -520,7 +523,7 @@ Three downstream consumers, three outputs:
   Plain `all.css` / per-weight CSS use relative WOFF2 URLs for npm
   installs and self-hosting. The `cdn/*.css` files use absolute,
   version-pinned jsDelivr WOFF2 URLs for direct CDN linking.
-- **GitHub Pages mirror** (`dist/release/webfonts/gen-interface-jp/`) —
+- **GitHub Pages mirror** (`dist/release/webfonts/gen-interface-tc/`) —
   static mirror of the webfont CSS / WOFF2 layout, served alongside the
   demo site.
 
@@ -552,7 +555,7 @@ Tests live under `tests/`, split by surface:
   hand-built minimal TrueType (`FontBuilder`) for whole-font mutation
   tests where 17 000 Noto glyphs would be wasteful.
 - **`tests/test_font_build.py`** — CLI build selection / parallel intermediate
-  path separation, Japanese vertical body scaling, UPM design-unit scaling,
+  path separation, CJK vertical body scaling, UPM design-unit scaling,
   project-version
   metadata forwarding
   (`SOURCE_UPM = 1000`, `TARGET_UPM = 2048`), `_glyph_codepoint`, `_reverse_cmap`,
@@ -580,16 +583,16 @@ Tests live under `tests/`, split by surface:
   layout including `files` glob, generated README, `cdn/*.css` entrypoints,
   and license metadata that jsDelivr / `npm publish` consume.
 - **`tests/test_webfont_build.py`** — codepoint range merging, unicode-range
-  formatting, JIS row → codepoint mapping, subset plan non-overlap +
-  per-bucket placement, Google-Japanese strategy parsing including the
+  formatting, Big5 row → codepoint mapping, subset plan non-overlap +
+  per-bucket placement, Google-Traditional-Chinese strategy parsing including the
   closing-brace-inside-comment edge case.
 
 | File | Tests | Verifies |
 |---|---|---|
-| `test_font_build.py` | 124 | CLI build selection and parallel intermediate path separation, Japanese vertical body scaling/tracking, UPM scaling policy, project-version metadata forwarding, glyph-name parsing, reverse-cmap kana / punctuation classification, CJK classification, GSUB/GPOS walk, baseline palt/vhal policy including U+30FB split propagation, x-scale, bbox strip, default-ignorable zero-width glyph insertion, tracking, final TTF integrity validation, ss09/halt/vhal feature retargeting, final runtime feature scaling, InterVariable edge-instance compatibility |
-| `test_proportional.py` | 39 | palt/vpal extraction, cumulative SinglePos lookup reading, glyph translation, GPOS feature removal including vkrn, runtime-palt/vpal helper coverage + base/residual split + optional squeeze helper, ss09 construction + shaping including vertical no-op coverage |
+| `test_font_build.py` | 124 | CLI build selection and parallel intermediate path separation, CJK vertical body scaling/tracking, UPM scaling policy, project-version metadata forwarding, glyph-name parsing, reverse-cmap kana / punctuation classification, CJK classification, GSUB/GPOS walk, baseline palt/vhal policy including U+30FB split propagation, x-scale, bbox strip, default-ignorable zero-width glyph insertion, tracking, final TTF integrity validation, ss09/halt/vhal feature retargeting, final runtime feature scaling, InterVariable edge-instance compatibility |
+| `test_proportional.py` | 40 | palt/vpal extraction, cumulative SinglePos lookup reading, glyph translation, GPOS feature removal including vkrn, runtime-palt/vpal helper coverage + base/residual split + optional squeeze helper, ss09 construction + shaping including vertical no-op coverage |
 | `test_release.py` | 2 | GitHub asset URL contract, npm package layout (files glob, license, README, self-host/CDN CSS entrypoints at root) |
-| `test_webfont_build.py` | 42 | Range merge / dedup, unicode-range formatting incl. 5-digit, JIS row mapping, subset plan placement / non-overlap / coverage, strategy parser edge cases |
+| `test_webfont_build.py` | 43 | Range merge / dedup, unicode-range formatting incl. 5-digit, Big5 row mapping, subset plan placement / non-overlap / coverage, strategy parser edge cases |
 
 ## Commands
 
@@ -647,7 +650,7 @@ flow.
 
 ## Maintaining This Document
 
-Update this file (and `ARCHITECTURE.ja.md`) whenever a change touches:
+Update this file whenever a change touches:
 
 - the build pipeline shape (stage boundaries, file outputs, intermediate
   artefacts)

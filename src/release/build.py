@@ -1,12 +1,12 @@
 #!/usr/bin/env python3
-"""Prepare release artifacts for Gen Interface JP.
+"""Prepare release artifacts for Gen Interface TC.
 
 Outputs:
 
-- dist/release/github/GenInterfaceJP-<version>.zip
+- dist/release/github/GenInterfaceTC-<version>.zip
                                               (TTF, both families × all weights)
 - dist/release/npm/                        (subset webfont package for npm)
-- dist/release/webfonts/gen-interface-jp/  (Pages-hosted mirror of the package)
+- dist/release/webfonts/gen-interface-tc/  (Pages-hosted mirror of the package)
 
 The GitHub zip is the downloadable asset for users who want the TTFs to
 install or to feed into other tools (Illustrator / Figma desktop /
@@ -35,10 +35,10 @@ from project_metadata import project_version as read_project_version
 ROOT_PATH = Path(ROOT)
 DIST_TTF_PATH = Path(DIST_TTF)
 
-DEFAULT_WEBFONT_SOURCE = ROOT_PATH / "dist" / "webfont" / "gen-interface-jp"
+DEFAULT_WEBFONT_SOURCE = ROOT_PATH / "dist" / "webfont" / "gen-interface-tc"
 DEFAULT_RELEASE_DIR = ROOT_PATH / "dist" / "release"
-DEFAULT_REPOSITORY = "yamatoiizuka/gen-interface-jp"
-NPM_PACKAGE_NAME = "gen-interface-jp"
+DEFAULT_REPOSITORY = "hensuu/gen-interface-tc"
+NPM_PACKAGE_NAME = "gen-interface-tc"
 INTER_OFL = ROOT_PATH / "vendor" / "fonts" / "Inter-4.1" / "LICENSE.txt"
 
 
@@ -65,11 +65,11 @@ def family_files(version: str) -> list[ReleaseFile]:
     """Collect every TTF expected at dist/ttf/ for the GitHub Release zip.
 
     Archive paths are nested under a version-stamped root folder
-    (``GenInterfaceJP-<version>/``) so that unzipping cleanly drops the
+    (``GenInterfaceTC-<version>/``) so that unzipping cleanly drops the
     files into a single labelled directory rather than spilling
     family folders into whatever the user's working directory is.
     """
-    root = f"GenInterfaceJP-{version}"
+    root = f"GenInterfaceTC-{version}"
     files: list[ReleaseFile] = []
     for family in FAMILIES.values():
         family_name = family["familyName"]
@@ -136,7 +136,7 @@ def ofl_text() -> str:
     inter_license = INTER_OFL.read_text(encoding="utf-8")
     _, ofl_body = inter_license.split("\n\n", 1)
     copyright_lines = [
-        "Copyright 2026 The Gen Interface JP Project Authors (https://github.com/yamatoiizuka/gen-interface-jp)",
+        "Copyright 2026 The Gen Interface TC Project Authors (https://github.com/hensuu/gen-interface-tc)",
         "Copyright (c) 2016 The Inter Project Authors (https://github.com/rsms/inter)",
         "Copyright 2014-2021 Adobe (http://www.adobe.com/), with Reserved Font Name 'Source'",
     ]
@@ -180,11 +180,11 @@ def write_cdn_css_files(out_dir: Path, version: str) -> list[Path]:
 
 def write_npm_readme(out_dir: Path, version: str) -> None:
     base_url = cdn_base_url(version)
-    content = f"""# Gen Interface JP
+    content = f"""# Gen Interface TC
 
-Gen Interface JP is a Japanese/Latin UI typeface built from Inter and
-Noto Sans JP. This package contains unicode-range WOFF2 subsets for web
-use.
+Gen Interface TC is a Traditional Chinese/Latin UI typeface built from
+Inter and Noto Sans TC. This package contains unicode-range WOFF2 subsets
+for web use.
 
 ## Which CSS Should I Use?
 
@@ -204,8 +204,8 @@ src: url("{base_url}w/normal/400/000.woff2") format("woff2");
 Use the plain `.css` files when installing from npm or self-hosting:
 
 ```js
-import "gen-interface-jp/400.css";
-import "gen-interface-jp/display-800.css";
+import "gen-interface-tc/400.css";
+import "gen-interface-tc/display-800.css";
 ```
 
 Plain CSS files keep relative WOFF2 URLs:
@@ -221,22 +221,22 @@ together without depending on jsDelivr.
 ## Entry Points
 
 - `all.css`: self-host all weights and both families.
-- `100.css` ... `800.css`: self-host Gen Interface JP.
-- `display-100.css` ... `display-800.css`: self-host Gen Interface JP Display.
+- `100.css` ... `800.css`: self-host Gen Interface TC.
+- `display-100.css` ... `display-800.css`: self-host Gen Interface TC Display.
 
 - `cdn/all.css`: jsDelivr all weights and both families.
-- `cdn/100.css` ... `cdn/800.css`: jsDelivr Gen Interface JP.
-- `cdn/display-100.css` ... `cdn/display-800.css`: jsDelivr Gen Interface JP Display.
+- `cdn/100.css` ... `cdn/800.css`: jsDelivr Gen Interface TC.
+- `cdn/display-100.css` ... `cdn/display-800.css`: jsDelivr Gen Interface TC Display.
 
 ## Font Families
 
 ```css
 body {{
-  font-family: "Gen Interface JP", sans-serif;
+  font-family: "Gen Interface TC", sans-serif;
 }}
 
 h1 {{
-  font-family: "Gen Interface JP Display", sans-serif;
+  font-family: "Gen Interface TC Display", sans-serif;
 }}
 ```
 
@@ -252,7 +252,7 @@ def write_npm_package(out_dir: Path, version: str, repository: str) -> None:
     package = {
         "name": NPM_PACKAGE_NAME,
         "version": version,
-        "description": "Gen Interface JP web font subsets",
+        "description": "Gen Interface TC web font subsets",
         "style": "all.css",
         "files": [
             "*.css",
@@ -282,7 +282,7 @@ def asset_filename(version: str) -> str:
     the filename itself (and so a v0.1.1 site build can link at the
     exact zip that matches the running font).
     """
-    return f"GenInterfaceJP-{version}.zip"
+    return f"GenInterfaceTC-{version}.zip"
 
 
 def github_asset_urls(repository: str, tag: str, version: str) -> dict[str, str]:
@@ -307,7 +307,7 @@ def build_release(args: argparse.Namespace) -> dict:
     release_dir = args.output.resolve()
     github_dir = release_dir / "github"
     npm_dir = release_dir / "npm"
-    webfont_out = release_dir / "webfonts" / "gen-interface-jp"
+    webfont_out = release_dir / "webfonts" / "gen-interface-tc"
 
     # GitHub Release ships TTFs only. Web delivery (subset WOFF2 chunks
     # behind unicode-range) flows through the npm package below; full
@@ -319,7 +319,7 @@ def build_release(args: argparse.Namespace) -> dict:
     # archive directory so anyone unzipping the bundle has the license
     # immediately at hand (matches OFL §2's "include this license"
     # requirement for redistribution).
-    archive_root = f"GenInterfaceJP-{version}"
+    archive_root = f"GenInterfaceTC-{version}"
     write_zip(
         github_dir / asset_filename(version),
         family_files(version),
@@ -343,8 +343,8 @@ def build_release(args: argparse.Namespace) -> dict:
             "npmPackage": "npm",
             "npmAllCss": "npm/all.css",
             "npmAllCdnCss": "npm/cdn/all.css",
-            "staticAllCss": "webfonts/gen-interface-jp/all.css",
-            "staticAllCdnCss": "webfonts/gen-interface-jp/cdn/all.css",
+            "staticAllCss": "webfonts/gen-interface-tc/all.css",
+            "staticAllCdnCss": "webfonts/gen-interface-tc/cdn/all.css",
         },
     }
     manifest_path = release_dir / "manifest.json"
@@ -358,7 +358,7 @@ def parse_args() -> argparse.Namespace:
     parser.add_argument("--version", help="Release version. Defaults to GITHUB_REF_NAME or pyproject.toml.")
     parser.add_argument("--repository", default=os.environ.get("GITHUB_REPOSITORY", DEFAULT_REPOSITORY), help="GitHub owner/repo for release URLs.")
     parser.add_argument("--output", type=Path, default=DEFAULT_RELEASE_DIR, help="Release output directory.")
-    parser.add_argument("--webfont-source", type=Path, default=DEFAULT_WEBFONT_SOURCE, help="Built Gen Interface JP Regular webfont directory.")
+    parser.add_argument("--webfont-source", type=Path, default=DEFAULT_WEBFONT_SOURCE, help="Built Gen Interface TC Regular webfont directory.")
     return parser.parse_args()
 
 

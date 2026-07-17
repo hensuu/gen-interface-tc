@@ -6,14 +6,14 @@ import { Slider } from "./Slider";
 type WeightCell = { sample: string; label: string; weight: number };
 
 const WEIGHTS: WeightCell[] = [
-  { sample: "あA1", label: "Thin", weight: 100 },
-  { sample: "いB2", label: "ExtraLight", weight: 200 },
-  { sample: "うC3", label: "Light", weight: 300 },
-  { sample: "えD4", label: "Regular", weight: 400 },
-  { sample: "おE5", label: "Medium", weight: 500 },
-  { sample: "かF6", label: "SemiBold", weight: 600 },
-  { sample: "きG7", label: "Bold", weight: 700 },
-  { sample: "くH8", label: "ExtraBold", weight: 800 },
+  { sample: "永A1", label: "Thin", weight: 100 },
+  { sample: "春B2", label: "ExtraLight", weight: 200 },
+  { sample: "東C3", label: "Light", weight: 300 },
+  { sample: "風D4", label: "Regular", weight: 400 },
+  { sample: "華E5", label: "Medium", weight: 500 },
+  { sample: "雲F6", label: "SemiBold", weight: 600 },
+  { sample: "龍G7", label: "Bold", weight: 700 },
+  { sample: "體H8", label: "ExtraBold", weight: 800 },
 ];
 
 const WEIGHT_NAMES: Record<number, string> = Object.fromEntries(
@@ -34,11 +34,11 @@ const TOOLS: ToolBlock[] = [
   {
     name: "LVGL / lv_font_conv",
     href: "https://github.com/lvgl/lv_font_conv",
-    meta: "24px ･ Regular ･ 16階調",
+    meta: "24px ･ Regular ･ 16 灰階",
     commands: [
       [
         { text: "lv_font_conv", href: "https://github.com/lvgl/lv_font_conv" },
-        " --bpp 4 --size 24 --font GenInterfaceJP-Regular.ttf -o GenInterfaceJP-24.bin",
+        " --bpp 4 --size 24 --font GenInterfaceTC-Regular.ttf -o GenInterfaceTC-24.bin",
       ],
     ],
     bitmapDir: "lvgl",
@@ -46,15 +46,15 @@ const TOOLS: ToolBlock[] = [
   {
     name: "U8g2 / bdfconv",
     href: "https://github.com/olikraus/u8g2",
-    meta: "24px ･ Regular ･ 2階調",
+    meta: "24px ･ Regular ･ 2 灰階",
     commands: [
       [
         { text: "otf2bdf", href: "https://github.com/jirutka/otf2bdf" },
-        " -p 24 GenInterfaceJP-Regular.ttf -o GenInterfaceJP-Regular-24.bdf",
+        " -p 24 GenInterfaceTC-Regular.ttf -o GenInterfaceTC-Regular-24.bdf",
       ],
       [
         { text: "bdfconv", href: "https://github.com/olikraus/u8g2" },
-        " -f 1 GenInterfaceJP-Regular-24.bdf -o gen_interface_r24.c -n u8g2_font_gen_r24",
+        " -f 1 GenInterfaceTC-Regular-24.bdf -o gen_interface_r24.c -n u8g2_font_gen_r24",
       ],
     ],
     bitmapDir: "u8g2",
@@ -121,7 +121,7 @@ function PreconnectLine() {
 }
 
 function LinkLine({ fileName }: { fileName: string }) {
-  const url = `https://cdn.jsdelivr.net/npm/gen-interface-jp@${APP_VERSION}/${fileName}`;
+  const url = `https://cdn.jsdelivr.net/npm/gen-interface-tc@${APP_VERSION}/${fileName}`;
   return (
     <CodeLine className="webfont__code-line--indent-2">
       <Tok type="tag-punct">{"<"}</Tok>
@@ -244,18 +244,18 @@ export function Variations() {
           <div className="styles-row">
             <div className="styles-cell">
               <span className="styles-cell__head">
-                {"Type Design\n書体デザイン"}
+                {"Type Design\n字體設計"}
               </span>
               <span className="styles-cell__name styles-cell__name--narrow">
-                {"Gen Interface JP\n汎用／本文用"}
+                {"Gen Interface TC\n通用／內文用"}
               </span>
             </div>
             <div className="styles-cell styles-cell--display">
               <span className="styles-cell__head">
-                {"Type Design\n書体デザイン"}
+                {"Type Design\n字體設計"}
               </span>
               <span className="styles-cell__name styles-cell__name--wide">
-                {"Gen Interface JP Display\n見出し用"}
+                {"Gen Interface TC Display\n標題用"}
               </span>
             </div>
           </div>
@@ -286,17 +286,16 @@ export function Variations() {
           <span className="variations__caption">Web Fonts</span>
           <div className="webfont__copy">
             <p>
-              Web プロジェクトにおいて、head 内のスタイルシートの読み込みのみで
-              Web フォントを使用できます。
+              在網頁專案中，只需在 head 內載入樣式表即可使用網頁字型。
               <a
                 className="webfont__copy-link"
                 href="https://developers.googleblog.com/google-fonts-launches-japanese-support/"
                 target="_blank"
                 rel="noreferrer"
               >
-                Google Fonts と同様のサブセット化
+                與 Google Fonts 相同方式的子集化
               </a>
-              により、単一フォントデータと比べ高速な表示を実現しています。
+              讓載入速度比單一完整字型檔更快。
             </p>
             <p>
               You can use web fonts simply by loading a stylesheet within the
@@ -365,7 +364,7 @@ export function Variations() {
             {showNormal && (
               <CssRule
                 selector={<Tok type="selector">{"body"}</Tok>}
-                family="Gen Interface JP"
+                family="Gen Interface TC"
                 weight={mode === "all" ? 400 : weight}
                 weightRange={mode === "all" ? "100–800" : undefined}
                 weightName={mode === "all" ? undefined : WEIGHT_NAMES[weight]}
@@ -383,7 +382,7 @@ export function Variations() {
                     <Tok type="selector">{"h2"}</Tok>
                   </>
                 }
-                family="Gen Interface JP Display"
+                family="Gen Interface TC Display"
                 weight={mode === "all" ? 700 : weight}
                 weightRange={mode === "all" ? "100–800" : undefined}
                 weightName={mode === "all" ? undefined : WEIGHT_NAMES[weight]}
@@ -399,8 +398,8 @@ export function Variations() {
           <div className="bitmap-sample">
             <div className="bitmap-sample__copy">
               <p>
-                外部ツールを使用することで、組み込み機器向けのビットマップフォントへの変換が可能です。変換後も
-                OFL ライセンスが保持されることに留意してください。
+                使用外部工具即可將字型轉換為嵌入式裝置用的點陣字型。請注意轉換後仍須遵循
+                OFL 授權條款。
               </p>
               <p>
                 External tools can convert this font into bitmap fonts for

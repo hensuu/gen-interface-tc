@@ -17,11 +17,11 @@ testing fontTools' own behavior is out of scope.
 import pytest
 
 from webfont.build import (
-    build_google_japanese_subset_plan,
+    build_google_traditional_chinese_subset_plan,
+    big5_row_codepoints,
     build_subset_plan,
     format_unicode_range,
     is_han_codepoint,
-    jis_row_codepoints,
     merge_codepoints_to_ranges,
     parse_slicing_strategy,
     weight_css_filename,
@@ -92,15 +92,15 @@ class TestWeightCssFilename:
     """Public CSS file naming on the npm package root.
 
     These names are part of the published distribution contract: jsDelivr
-    consumers reference `gen-interface-jp/400.css` and
-    `gen-interface-jp/display-400.css` directly. Renaming here is a
+    consumers reference `gen-interface-tc/400.css` and
+    `gen-interface-tc/display-400.css` directly. Renaming here is a
     breaking change in the public CDN URL space.
     """
 
     def test_normal_family_uses_bare_weight(self):
         # `normal` is the default family — its CSS lives at the package
         # root with no family prefix, matching how Google Fonts CSS is
-        # commonly imported (`gen-interface-jp/400.css`).
+        # commonly imported (`gen-interface-tc/400.css`).
         assert weight_css_filename("normal", 400) == "400.css"
 
     def test_display_family_is_prefixed(self):
@@ -116,7 +116,7 @@ class TestWeightCssFilename:
 # ---------------------------------------------------------------------------
 
 class TestIsHanCodepoint:
-    """Boundary check for the Han block list used by the JIS-row planner."""
+    """Boundary check for the Han block list used by the Big5-row planner."""
 
     def test_main_block(self):
         assert is_han_codepoint(0x4E00)  # 一
@@ -143,38 +143,38 @@ class TestIsHanCodepoint:
 
 
 # ---------------------------------------------------------------------------
-# jis_row_codepoints
+# big5_row_codepoints
 # ---------------------------------------------------------------------------
 
-class TestJisRowCodepoints:
-    """JIS X 0208 row → Unicode mapping via Python's EUC-JP codec."""
+class TestBig5RowCodepoints:
+    """Big5 lead byte → Unicode mapping via Python's Big5 codec."""
 
-    def test_first_level_row_16_starts_at_a(self):
-        # Row 16 cell 1 is 亜 — the canonical "first ideograph" of JIS
-        # first-level kanji. If this ever fails, Python's EUC-JP table
+    def test_level_1_lead_a4_starts_at_yi(self):
+        # 0xA440 is 一 — the canonical "first ideograph" of Big5
+        # Level 1 hanzi. If this ever fails, Python's Big5 table
         # has shifted and the slicing strategy needs reverification.
-        row_16 = jis_row_codepoints(16)
-        assert ord("亜") in row_16
-        assert ord("愛") in row_16
+        row_a4 = big5_row_codepoints(0xA4)
+        assert ord("一") in row_a4
+        assert ord("人") in row_a4
 
-    def test_second_level_row_48_starts_at_ichi(self):
-        # Row 48 cell 1 is 弌 — boundary between first- and second-level.
-        row_48 = jis_row_codepoints(48)
-        assert ord("弌") in row_48
+    def test_level_2_lead_c9_starts_at_yi(self):
+        # 0xC940 is 乂 — the boundary between Level 1 and Level 2.
+        row_c9 = big5_row_codepoints(0xC9)
+        assert ord("乂") in row_c9
 
-    def test_first_and_second_level_disjoint(self):
-        # First-level row 16 and second-level row 48 must not overlap;
-        # if they did, the planner would assign the same kanji to two
+    def test_level_1_and_level_2_disjoint(self):
+        # Level 1 lead 0xA4 and Level 2 lead 0xC9 must not overlap;
+        # if they did, the planner would assign the same hanzi to two
         # slices and the browser would fetch both chunks per character.
-        assert not (jis_row_codepoints(16) & jis_row_codepoints(48))
+        assert not (big5_row_codepoints(0xA4) & big5_row_codepoints(0xC9))
 
 
 # ---------------------------------------------------------------------------
-# build_subset_plan (jis-row strategy)
+# build_subset_plan (big5-row strategy)
 # ---------------------------------------------------------------------------
 
 class TestBuildSubsetPlan:
-    """Hand-tuned slicing plan: Latin, kana, JIS rows, extras, fallback."""
+    """Hand-tuned slicing plan: Latin, core, kana, Big5 rows, extras, fallback."""
 
     @pytest.fixture
     def diverse_codepoints(self):
@@ -182,11 +182,12 @@ class TestBuildSubsetPlan:
         return {
             0x0020,         # space          → latin
             0x0041,         # A              → latin
-            0x3042,         # あ              → jp-kana
-            ord("亜"),       # JIS row 16     → jp-kanji-jis1-16
-            ord("愛"),       # JIS row 16
-            ord("弌"),       # JIS row 48     → jp-kanji-jis2-48
-            0x20000,        # Plane 2 CJK    → jp-kanji-extra
+            0x3105,         # ㄅ              → tc-core (bopomofo)
+            0x3042,         # あ              → kana
+            ord("一"),       # Big5 0xA440    → tc-hanzi-big5l1-a4
+            ord("人"),       # Big5 0xA448    → tc-hanzi-big5l1-a4
+            ord("乂"),       # Big5 0xC940    → tc-hanzi-big5l2-c9
+            0x20000,        # Plane 2 CJK    → tc-hanzi-extra
             0x0401,         # Cyrillic Ё     → other (fallback)
         }
 
@@ -213,19 +214,25 @@ class TestBuildSubsetPlan:
         assert 0x0020 in latin.codepoints
         assert 0x0041 in latin.codepoints
 
-    def test_kana_codepoints_land_in_jp_kana_slice(self, diverse_codepoints):
+    def test_bopomofo_codepoints_land_in_tc_core_slice(self, diverse_codepoints):
         plan = build_subset_plan(diverse_codepoints, extra_han_slices=2)
-        jp_kana = next((item for item in plan if item.name == "jp-kana"), None)
-        assert jp_kana is not None
-        assert 0x3042 in jp_kana.codepoints
+        tc_core = next((item for item in plan if item.name == "tc-core"), None)
+        assert tc_core is not None
+        assert 0x3105 in tc_core.codepoints
 
-    def test_extra_plane_kanji_lands_in_extras(self, diverse_codepoints):
+    def test_kana_codepoints_land_in_kana_slice(self, diverse_codepoints):
         plan = build_subset_plan(diverse_codepoints, extra_han_slices=2)
-        extras = [item for item in plan if item.name.startswith("jp-kanji-extra-")]
+        kana = next((item for item in plan if item.name == "kana"), None)
+        assert kana is not None
+        assert 0x3042 in kana.codepoints
+
+    def test_extra_plane_hanzi_lands_in_extras(self, diverse_codepoints):
+        plan = build_subset_plan(diverse_codepoints, extra_han_slices=2)
+        extras = [item for item in plan if item.name.startswith("tc-hanzi-extra-")]
         flat = {cp for item in extras for cp in item.codepoints}
         assert 0x20000 in flat
 
-    def test_non_japanese_falls_back_to_other(self, diverse_codepoints):
+    def test_non_tc_falls_back_to_other(self, diverse_codepoints):
         plan = build_subset_plan(diverse_codepoints, extra_han_slices=2)
         other = [item for item in plan if item.name.startswith("other-")]
         flat = {cp for item in other for cp in item.codepoints}
@@ -235,12 +242,12 @@ class TestBuildSubsetPlan:
         assert build_subset_plan(set()) == []
 
     def test_empty_slices_are_skipped(self, diverse_codepoints):
-        # If the input has no kanji from JIS row 17, no `jp-kanji-jis1-17`
-        # slice should appear (avoids @font-face rules with empty
-        # unicode-range, which browsers treat as match-all).
+        # If the input has no hanzi from Big5 lead 0xA5, no
+        # `tc-hanzi-big5l1-a5` slice should appear (avoids @font-face rules
+        # with empty unicode-range, which browsers treat as match-all).
         plan = build_subset_plan(diverse_codepoints, extra_han_slices=2)
         names = {item.name for item in plan}
-        assert "jp-kanji-jis1-17" not in names
+        assert "tc-hanzi-big5l1-a5" not in names
         for item in plan:
             assert item.codepoints, f"slice {item.name} has no codepoints"
 
@@ -337,11 +344,11 @@ class TestParseSlicingStrategy:
 
 
 # ---------------------------------------------------------------------------
-# build_google_japanese_subset_plan
+# build_google_traditional_chinese_subset_plan
 # ---------------------------------------------------------------------------
 
-class TestGoogleJapaneseSubsetPlan:
-    """Replays Google Fonts' Japanese slicing strategy against this font's cmap."""
+class TestGoogleTraditionalChineseSubsetPlan:
+    """Replays Google Fonts' Traditional Chinese slicing strategy against this font's cmap."""
 
     def _write_strategy(self, tmp_path, blocks):
         strategy = tmp_path / "strategy.txt"
@@ -359,15 +366,15 @@ class TestGoogleJapaneseSubsetPlan:
             [0x20, 0x3042],
             [0x4E00],
         ])
-        plan = build_google_japanese_subset_plan(
+        plan = build_google_traditional_chinese_subset_plan(
             {0x20, 0x3042, 0x4E00, 0x41},  # 0x41 not in strategy → extra
             slice_path=strategy,
             remaining_slices=1,
         )
         assert [item.name for item in plan] == [
-            "google-japanese-000",
-            "google-japanese-001",
-            "google-japanese-extra-00",
+            "google-traditional-chinese-000",
+            "google-traditional-chinese-001",
+            "google-traditional-chinese-extra-00",
         ]
         assert [set(item.codepoints) for item in plan] == [
             {0x20, 0x3042},
@@ -383,7 +390,7 @@ class TestGoogleJapaneseSubsetPlan:
             [0x20, 0x3042],
             [0x3042, 0x4E00],
         ])
-        plan = build_google_japanese_subset_plan(
+        plan = build_google_traditional_chinese_subset_plan(
             {0x20, 0x3042, 0x4E00},
             slice_path=strategy,
             include_remaining=False,
@@ -395,13 +402,13 @@ class TestGoogleJapaneseSubsetPlan:
 
     def test_include_remaining_false_skips_extras(self, tmp_path):
         strategy = self._write_strategy(tmp_path, [[0x20]])
-        plan = build_google_japanese_subset_plan(
+        plan = build_google_traditional_chinese_subset_plan(
             {0x20, 0x41, 0x42},
             slice_path=strategy,
             include_remaining=False,
         )
         # Only the strategy slice; the un-claimed Latin letters get dropped.
-        assert [item.name for item in plan] == ["google-japanese-000"]
+        assert [item.name for item in plan] == ["google-traditional-chinese-000"]
         assert set(plan[0].codepoints) == {0x20}
 
     def test_empty_intersection_skips_slice(self, tmp_path):
@@ -414,17 +421,17 @@ class TestGoogleJapaneseSubsetPlan:
             [0x99999],       # NOT in font — should drop
             [0x3042],        # in font
         ])
-        plan = build_google_japanese_subset_plan(
+        plan = build_google_traditional_chinese_subset_plan(
             {0x20, 0x3042},
             slice_path=strategy,
             include_remaining=False,
         )
         # Note: the surviving slice from block index 2 keeps its
-        # original index in the name (`google-japanese-002`), preserving
+        # original index in the name (`google-traditional-chinese-002`), preserving
         # the strategy's positional identity for cache-key stability.
         assert [item.name for item in plan] == [
-            "google-japanese-000",
-            "google-japanese-002",
+            "google-traditional-chinese-000",
+            "google-traditional-chinese-002",
         ]
 
     def test_slices_are_non_overlapping(self, tmp_path):
@@ -434,7 +441,7 @@ class TestGoogleJapaneseSubsetPlan:
             [0x20, 0x3042, 0x4E00],
             [0x41, 0x3042, 0x4E00],  # overlapping with first
         ])
-        plan = build_google_japanese_subset_plan(
+        plan = build_google_traditional_chinese_subset_plan(
             {0x20, 0x3042, 0x4E00, 0x41},
             slice_path=strategy,
             include_remaining=False,

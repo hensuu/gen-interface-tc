@@ -42,7 +42,7 @@ def test_github_asset_urls_are_stable_for_site_downloads():
     urls = github_asset_urls("owner/repo", "v1.2.3", "1.2.3")
     assert (
         urls["bundle"]
-        == "https://github.com/owner/repo/releases/download/v1.2.3/GenInterfaceJP-1.2.3.zip"
+        == "https://github.com/owner/repo/releases/download/v1.2.3/GenInterfaceTC-1.2.3.zip"
     )
     # No latestBundle: a versioned filename can't reliably resolve via
     # `latest/download/`, so the surface is intentionally tag-only.
@@ -55,7 +55,7 @@ def test_github_asset_urls_are_stable_for_site_downloads():
 
 def test_copy_webfont_package_keeps_css_entrypoints_at_package_root(tmp_path):
     """jsDelivr serves the npm package as static files. Consumers reference
-    `.../gen-interface-jp/all.css` and per-weight CSS like `400.css` /
+    `.../gen-interface-tc/all.css` and per-weight CSS like `400.css` /
     `display-400.css` directly from the package root, with `cdn/*.css`
     variants for direct jsDelivr use. Moving them or renaming them is a
     breaking change in the public CDN URL space.
@@ -107,19 +107,19 @@ def test_copy_webfont_package_keeps_css_entrypoints_at_package_root(tmp_path):
         encoding="utf-8"
     )
     assert (
-        'url("https://cdn.jsdelivr.net/npm/gen-interface-jp@1.2.3/w/normal/400/000.woff2")'
+        'url("https://cdn.jsdelivr.net/npm/gen-interface-tc@1.2.3/w/normal/400/000.woff2")'
         in (out_dir / "cdn" / "400.css").read_text(encoding="utf-8")
     )
     assert (
-        'url("https://cdn.jsdelivr.net/npm/gen-interface-jp@1.2.3/w/display/400/000.woff2")'
+        'url("https://cdn.jsdelivr.net/npm/gen-interface-tc@1.2.3/w/display/400/000.woff2")'
         in (out_dir / "cdn" / "display-400.css").read_text(encoding="utf-8")
     )
 
     package = json.loads((out_dir / "package.json").read_text(encoding="utf-8"))
-    assert package["name"] == "gen-interface-jp"
+    assert package["name"] == "gen-interface-tc"
     assert package["version"] == "1.2.3"
     # `style` drives `<link>` resolution when consumers `import`
-    # gen-interface-jp without specifying a path.
+    # gen-interface-tc without specifying a path.
     assert package["style"] == "all.css"
     # `files` controls what `npm publish` ships. Missing any of these
     # globs would publish an empty / broken package even if the local
@@ -133,7 +133,7 @@ def test_copy_webfont_package_keeps_css_entrypoints_at_package_root(tmp_path):
     assert "cdn/400.css" in readme
     assert "400.css" in readme
     assert (
-        "https://cdn.jsdelivr.net/npm/gen-interface-jp@1.2.3/w/normal/400/000.woff2"
+        "https://cdn.jsdelivr.net/npm/gen-interface-tc@1.2.3/w/normal/400/000.woff2"
         in readme
     )
     # OFL.txt rides alongside the package as part of the OFL §2

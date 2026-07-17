@@ -9,20 +9,20 @@ import path from "node:path";
 import { fileURLToPath } from "node:url";
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "../..");
-const DEFAULT_ARTIFACTS = path.join(ROOT, "dist", "webfont", "GenInterfaceJP-Regular");
+const DEFAULT_ARTIFACTS = path.join(ROOT, "dist", "webfont", "GenInterfaceTC-Regular");
 const DEFAULT_OUT = path.join(ROOT, "dist", "webfont", "benchmark");
 const VALID_MODES = new Set(["subset", "full"]);
 
 const SITE_PARAGRAPHS = [
-  "Gen Interface JP は、読みやすい本文と情報設計に向けて調整した日本語 UI フォントです。画面上の見出し、説明文、フォーム、ボタン、数値、短い通知が同じ密度で並ぶ場面を想定しています。",
-  "製品ページでは、導入事例、料金、機能一覧、よくある質問、サポート窓口などの短いセクションが続きます。一般的な Web サイトでは文字数は多すぎず、かな、句読点、基本的な漢字が中心になります。",
-  "このテストでは画像や JavaScript の負荷を抑え、Web フォントの CSS と WOFF2 の読み込み時間が見えるようにしています。通信条件はローカルサーバー側で遅延と帯域を加えて再現します。",
+  "Gen Interface TC 是為了易讀的內文與資訊設計而調整的繁體中文 UI 字型。它假設畫面上的標題、說明文字、表單、按鈕、數值與簡短通知會以相同的密度並列出現。",
+  "產品頁面通常由導入案例、價格、功能一覽、常見問題、客服窗口等簡短的區塊組成。一般網站的字數不會太多，以標點符號與常用漢字為主。",
+  "這個測試盡量降低圖片與 JavaScript 的負擔，讓網頁字型的 CSS 與 WOFF2 載入時間清楚可見。連線條件由本機伺服器加入延遲與頻寬限制來模擬。",
 ];
 
 const NOVEL_PARAGRAPHS = [
-  "夜明け前の駅には、薄い青色の光が残っていた。改札の向こうで新聞を畳む音がして、遠くのホームから短い発車ベルが聞こえた。誰も急いでいないように見えるのに、町全体は静かに動きはじめていた。",
-  "彼女は古い鞄を抱え、昨日受け取った手紙の文面を何度も思い返した。そこには理由も説明もなく、ただ北の港で待つとだけ書かれていた。疑う余地はあったが、確かめずに忘れることはできなかった。",
-  "商店街の屋根を抜けると、雨上がりの舗道に看板の色が映っていた。魚屋の主人は桶を洗い、花屋の娘は濡れた葉を一枚ずつ払っていた。見慣れた朝の景色の中で、彼女だけが別の物語へ向かっているようだった。",
+  "天亮前的車站裡，還殘留著淡淡的青色光線。剪票口的另一頭傳來摺報紙的聲音，遠處的月台響起短促的發車鈴。明明沒有人看起來在趕路，整座城鎮卻靜靜地開始運轉。",
+  "她抱著舊皮包，反覆回想昨天收到的那封信。信上沒有理由也沒有說明，只寫著在北方的港口等她。雖然有懷疑的餘地，她卻無法不去確認就把它忘掉。",
+  "穿過商店街的屋簷，雨後的人行道映著招牌的顏色。魚販的老闆正在洗木桶，花店的女兒把濕掉的葉子一片片撥開。在熟悉的早晨風景裡，彷彿只有她一個人正走向另一個故事。",
 ];
 
 function parseArgs() {
@@ -89,13 +89,13 @@ function loadModeConfigs(args, primaryManifest) {
   return {
     subset: {
       kind: "subset",
-      family: "Gen Interface JP",
+      family: "Gen Interface TC",
       artifacts: args.artifacts,
       manifest: primaryManifest,
     },
     full: {
       kind: "full",
-      family: "Gen Interface JP",
+      family: "Gen Interface TC",
       artifacts: args.artifacts,
       manifest: primaryManifest,
     },
@@ -123,7 +123,7 @@ function sampleSubsetCharacters(manifest, maxPerSubset = 3) {
     const rangeText = entry.cmapUnicodeRange || entry.unicodeRange;
     const ranges = parseUnicodeRange(rangeText);
     const hanRanges = ranges.filter(([start, end]) => end >= 0x3400 && start <= 0x2FA1F);
-    if (entry.name && !entry.name.startsWith("jp-kanji")) continue;
+    if (entry.name && !entry.name.startsWith("tc-hanzi")) continue;
     if (!hanRanges.length) continue;
     let taken = 0;
     for (const [rawStart, rawEnd] of hanRanges) {
@@ -444,7 +444,7 @@ class CdpClient {
 async function withBrowser(args, fn) {
   const chrome = findChrome(args.chromePath);
   const debugPort = await freePort();
-  const userDataDir = await mkdtemp(path.join(os.tmpdir(), "gen-interface-jp-font-bench-"));
+  const userDataDir = await mkdtemp(path.join(os.tmpdir(), "gen-interface-tc-font-bench-"));
   const proc = spawn(chrome, [
     "--headless=new",
     `--remote-debugging-port=${debugPort}`,

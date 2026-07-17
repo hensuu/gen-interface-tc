@@ -1,7 +1,7 @@
 [project]
-name = "gen-interface-jp"
+name = "gen-interface-tc"
 version = "0.8.0"
-description = "Typeface harmonizing Latin and Japanese for digital interfaces."
+description = "Typeface harmonizing Latin and Traditional Chinese for digital interfaces."
 license = "MIT"
 license-files = ["LICENSE"]
 requires-python = ">=3.9"

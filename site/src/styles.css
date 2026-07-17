@@ -38,7 +38,7 @@ body {
   padding: 0;
   background: var(--color-bg);
   color: var(--color-fg);
-  font-family: "Gen Interface JP", sans-serif;
+  font-family: "Gen Interface TC", sans-serif;
   line-height: 1.6;
   -webkit-font-smoothing: antialiased;
   -moz-osx-font-smoothing: grayscale;
@@ -221,7 +221,7 @@ h2 {
   line-height: 1.667; /* 40/24 */
 }
 
-.hero__desc--jp {
+.hero__desc--zh {
   right: 28.75rem; /* 460 = 50 + 360 + 50 */
 }
 
@@ -525,7 +525,7 @@ h2 {
 /* Second cell renders the Display family so the visual difference between
    the two styles is visible in the sample itself. */
 .styles-cell--display .styles-cell__head {
-  font-family: "Gen Interface JP Display", sans-serif;
+  font-family: "Gen Interface TC Display", sans-serif;
 }
 
 .styles-cell__name {
@@ -629,7 +629,7 @@ h2 {
   border-radius: 0.5rem; /* 8 */
   padding: 1.25rem 1.875rem; /* 20 / 30 */
   font-family:
-    ui-monospace, "SFMono-Regular", Menlo, Consolas, "Gen Interface JP",
+    ui-monospace, "SFMono-Regular", Menlo, Consolas, "Gen Interface TC",
     monospace;
   font-size: 1.25rem; /* 20 */
   line-height: 1.8; /* 36/20 */
@@ -1224,7 +1224,7 @@ h2 {
 .footer__credits {
   /* 4-col grid keeps the same rhythm as `.weights-grid`, but the first
      column is widened to ~1.5× the natural 1fr (≈155 → 232.5) so labels
-     like "Noto Sans JP from:" fit on a single line. The value still spans
+     like "Noto Sans TC from:" fit on a single line. The value still spans
      the remaining three columns. */
   flex: 1;
   min-width: 0;
@@ -1323,7 +1323,7 @@ h2 {
   }
 
   /* Hero — drop absolute layout, switch to title + (download | descs) row.
-     Top padding 150 so Gen Interface JP (h1) has consistent breathing room
+     Top padding 150 so Gen Interface TC (h1) has consistent breathing room
      at this breakpoint (matches the inter-section gap). */
   .hero {
     height: auto;
@@ -1336,7 +1336,7 @@ h2 {
   .hero__row,
   .hero__download,
   .hero__desc,
-  .hero__desc--jp,
+  .hero__desc--zh,
   .hero__desc--en,
   .hero__descs {
     position: static;

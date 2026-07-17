@@ -1,7 +1,7 @@
 import { lazy, Suspense, useEffect, useState, type ReactNode } from 'react'
 import { DOWNLOAD_LABEL } from './config'
 import { Composition } from './sections/Composition'
-import { HERO_COPY_EN, HERO_COPY_JA, HERO_TITLE, Hero } from './sections/Hero'
+import { HERO_COPY_EN, HERO_COPY_ZH, HERO_TITLE, Hero } from './sections/Hero'
 
 const loadVariations = () => import('./sections/Variations')
 const loadTypeTester = () => import('./sections/TypeTester')
@@ -24,11 +24,11 @@ const Footer = lazy(() =>
 const FIRST_VIEW_REVEAL_DELAY_MS = 100
 const FIRST_VIEW_FONT_TIMEOUT_MS = 2000
 const SECTION_LOAD_GAP_MS = 140
-const FIRST_VIEW_FONT = "400 84px 'Gen Interface JP'"
+const FIRST_VIEW_FONT = "400 84px 'Gen Interface TC'"
 const FIRST_VIEW_TEXT = [
   HERO_TITLE,
   DOWNLOAD_LABEL,
-  HERO_COPY_JA,
+  HERO_COPY_ZH,
   HERO_COPY_EN,
 ].join(' ')
 
