@@ -84,9 +84,7 @@ npm-publish: release
 # site  —  Vite static demo site (loads webfont via jsDelivr at runtime)
 # ---------------------------------------------------------------------------
 
-# site/dist/ is also the GitHub Pages artifact (.github/workflows/pages.yml
-# uploads it directly), so this single target serves both local builds and
-# Pages deployments.
+# Builds into site/dist/ for local inspection. The site is not deployed.
 site:
 	cd site && npm run build
 

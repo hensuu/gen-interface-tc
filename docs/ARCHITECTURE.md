@@ -56,13 +56,13 @@ consumes the published webfont package.
         │  release/build.py — packaging                   │
         │     dist/release/github/   → GitHub Releases    │
         │     dist/release/npm/      → npm publish        │
-        │     dist/release/webfonts/ → GitHub Pages       │
+        │     dist/release/webfonts/ → self-hosting       │
         └─────────────────────┬───────────────────────────┘
                               │
         ┌─────────────────────▼──────────────────────────┐
         │  site/  — Vite static demo                      │
         │     loads webfont via jsDelivr (npm CDN)        │
-        │     deployed to GitHub Pages                    │
+        │     built locally; not deployed                 │
         └─────────────────────────────────────────────────┘
 ```
 
@@ -559,11 +559,10 @@ jsDelivr's npm CDN at runtime — i.e. the live site uses the same npm
 artifact a third-party consumer would, exercising the package end-to-end.
 It uses the `cdn/*.css` entrypoints because the site links directly to
 jsDelivr.
-GitHub Pages deploys the build via `.github/workflows/pages.yml`.
-
-`site/index.html` includes the Google Search Console ownership verification
-meta tag for `https://gen.typesetting.jp/`. Keep it in the deployed HTML
-after verification so URL inspection and reindexing requests remain available.
+The site is not deployed: this fork has no Pages workflow, and the
+`gen-interface-tc` npm package the site loads its fonts from is not
+published. `make site` and `make serve` still build and preview it locally,
+where text falls back to system fonts until that package exists.
 
 ## Tests
 
@@ -630,17 +629,16 @@ Tests live under `tests/`, split by surface:
 | `make webfont-benchmark` | Throttled fetch benchmark of slicing strategy (builds only normal Regular) |
 | `make npm-pack` | Dry-run npm package inspection |
 | `make npm-publish` | Publish to npm |
-| `make site` | Build the demo site (`site/dist/` doubles as the GitHub Pages artifact) |
+| `make site` | Build the demo site into `site/dist/` (local only; not deployed) |
 | `make serve` | Local Vite dev server for the site |
 | `make clean` | Remove `dist/` and `site/dist/` |
 | `python3 -m font.build --jobs 8 [family] [weight ...]` | Build the full matrix or a slice in parallel (e.g. `normal Regular`) |
 | `python3 -m font.verify_edge_instances` | Verify built Thin / ExtraBold edge outputs |
 | `python3 -m pytest` | Run the test suite |
 
-CI: `.github/workflows/pages.yml` runs the Python tests and builds the demo
-site on every pull request and push to `main`; only pushes to `main` (or a
-manual dispatch) upload the artifact and deploy it to GitHub Pages.
-`.github/workflows/release.yml` runs the tests, `make release`, and publishes
+CI: `.github/workflows/release.yml` is the only workflow. Tests therefore
+run in CI only as part of a release; run `python3 -m pytest` locally before
+pushing other changes. It runs the tests, `make release`, and publishes
 `GenInterfaceTC-<version>.zip` as a GitHub Release. A push to `main` ships
 the `pyproject.toml` version when it has no release yet (and is a no-op
 otherwise), so a version bump is all a release takes; a `v*` tag push or a

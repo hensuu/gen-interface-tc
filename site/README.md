@@ -43,9 +43,9 @@ make site
 `npm run build` regenerates `site/src/generated/compositionShapes.ts` from the
 small checked-in TTF subsets before Vite bundles the site.
 
-`make site` writes the Vite static build to `site/dist/`, which is also the
-GitHub Pages artifact uploaded by `.github/workflows/pages.yml`. It does not
-bundle font files for site display.
+`make site` writes the Vite static build to `site/dist/`. The site is not
+deployed anywhere: this fork has no Pages workflow. The build does not bundle
+font files for site display.
 
 ## Download URL
 
