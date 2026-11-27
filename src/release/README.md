@@ -76,8 +76,15 @@ is intentionally not redistributed.
 
 ### Publishing
 
-Run `make release` to produce the zip, then upload it to a GitHub
-Release with the `gh` CLI:
+`.github/workflows/release.yml` is the normal path: it runs the tests,
+`make release`, and publishes the zip as a GitHub Release. Bump
+`[project].version` in `pyproject.toml`, then either push a matching
+`v<version>` tag or run the **Release Fonts** workflow manually (it tags
+the commit it ran on). Re-running it for an existing release replaces the
+asset.
+
+To publish by hand instead, run `make release` to produce the zip, then
+upload it to a GitHub Release with the `gh` CLI:
 
 ```bash
 # Create a new release

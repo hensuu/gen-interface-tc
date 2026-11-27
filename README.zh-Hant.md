@@ -26,6 +26,12 @@ Gen Interface TC 是為數位介面而設計、追求西文與繁體中文和諧
 - 700: Bold
 - 800: ExtraBold
 
+### 下載
+
+兩個字族、所有字重的桌面用 TTF 發布於
+[Releases 頁面](https://github.com/hensuu/gen-interface-tc/releases/latest)，
+檔名為 `GenInterfaceTC-<version>.zip`。
+
 ### 網頁字型
 
 在網頁專案中，只需在 head 內載入樣式表即可使用網頁字型。

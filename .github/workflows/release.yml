@@ -1,0 +1,89 @@
+name: Release Fonts
+
+# Builds every TTF from the vendored Inter + Noto Sans TC sources and
+# publishes them as a GitHub Release asset. The release version is the
+# `[project].version` in pyproject.toml; a `v*` tag push must match it.
+on:
+  push:
+    tags: ['v*']
+  workflow_dispatch:
+    inputs:
+      draft:
+        description: Create the release as a draft for review
+        type: boolean
+        default: false
+
+permissions:
+  contents: read
+
+concurrency:
+  group: release
+  cancel-in-progress: false
+
+jobs:
+  release:
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    env:
+      PYTHONPATH: src
+    steps:
+      - uses: actions/checkout@v7.0.1
+
+      - uses: actions/setup-python@v7.1.0
+        with:
+          python-version-file: '.python-version'
+
+      - uses: astral-sh/setup-uv@v10.3.2
+        with:
+          version: "0.13.5"
+
+      - name: Install Python dependencies
+        run: uv sync --frozen --extra dev
+
+      - name: Run Python tests
+        run: uv run --frozen --extra dev pytest
+
+      - name: Resolve release version
+        id: version
+        run: |
+          version="$(.venv/bin/python -c 'from project_metadata import project_version; print(project_version("."))')"
+          if [[ "$GITHUB_REF_TYPE" == "tag" && "$GITHUB_REF_NAME" != "v$version" ]]; then
+            echo "::error::Tag $GITHUB_REF_NAME does not match pyproject.toml version $version"
+            exit 1
+          fi
+          echo "version=$version" >> "$GITHUB_OUTPUT"
+          echo "tag=v$version" >> "$GITHUB_OUTPUT"
+
+      # `make release` chains font -> webfont -> release.build, so the zip is
+      # always packaged from fonts built in this run.
+      - name: Build fonts and release assets
+        run: make release
+
+      - name: Verify release archive
+        env:
+          VERSION: ${{ steps.version.outputs.version }}
+        run: |
+          zip="dist/release/github/GenInterfaceTC-$VERSION.zip"
+          test "$(unzip -Z1 "$zip" | grep -c '\.ttf$')" -eq 16
+          unzip -Z1 "$zip" | grep -q "^GenInterfaceTC-$VERSION/OFL.txt$"
+          sha256sum "$zip"
+
+      - name: Publish GitHub Release
+        env:
+          GH_TOKEN: ${{ github.token }}
+          VERSION: ${{ steps.version.outputs.version }}
+          TAG: ${{ steps.version.outputs.tag }}
+          DRAFT: ${{ inputs.draft && '--draft' || '' }}
+        run: |
+          zip="dist/release/github/GenInterfaceTC-$VERSION.zip"
+          if gh release view "$TAG" --repo "$GITHUB_REPOSITORY" >/dev/null 2>&1; then
+            gh release upload "$TAG" "$zip" --clobber --repo "$GITHUB_REPOSITORY"
+          else
+            gh release create "$TAG" "$zip" $DRAFT \
+              --repo "$GITHUB_REPOSITORY" \
+              --target "$GITHUB_SHA" \
+              --title "Gen Interface TC v$VERSION" \
+              --notes-file .github/release-notes.md \
+              --generate-notes
+          fi

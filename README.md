@@ -26,6 +26,12 @@ This project is a fork of [Gen Interface JP](https://github.com/yamatoiizuka/gen
 - 700: Bold
 - 800: ExtraBold
 
+### Download
+
+Desktop TTFs for both families and all weights are published on the
+[Releases page](https://github.com/hensuu/gen-interface-tc/releases/latest)
+as `GenInterfaceTC-<version>.zip`.
+
 ### Web Fonts
 
 In web projects, you can use web fonts simply by loading a stylesheet within the head.  

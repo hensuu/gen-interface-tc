@@ -639,9 +639,12 @@ Tests live under `tests/`, split by surface:
 
 CI: `.github/workflows/pages.yml` runs the Python tests and builds the demo
 site on every pull request and push to `main`; only pushes to `main` (or a
-manual dispatch) upload the artifact and deploy it to GitHub Pages. Release packaging is run locally — see
-`src/release/README.md` for the `make release` + `gh release upload`
-flow.
+manual dispatch) upload the artifact and deploy it to GitHub Pages.
+`.github/workflows/release.yml` runs the tests, `make release`, and publishes
+`GenInterfaceTC-<version>.zip` as a GitHub Release on a `v*` tag push or a
+manual dispatch; the version always comes from `pyproject.toml`, and a tag
+that does not match it fails the run. See `src/release/README.md` for the
+same flow run locally (`make release` + `gh release upload`).
 
 ## Dependencies
 
