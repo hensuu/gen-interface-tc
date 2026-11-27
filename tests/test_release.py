@@ -9,18 +9,54 @@ publish.
 Glue logic that's purely string formatting (e.g. version `v` prefix
 stripping) is intentionally left untested — it's trivial enough that a
 bug would show up the first time anyone tags a release, and the cost of
-the test outweighs the protection.
+the test outweighs the protection. Version *resolution* is tested,
+because the release workflow runs on branch pushes as well as tags.
 """
 
 import json
 
+import pytest
+
 from release.build import (
     copy_webfont_package,
     github_asset_urls,
+    normalized_version,
+    project_version,
     write_cdn_css_files,
     write_npm_package,
     write_npm_readme,
 )
+
+
+# ---------------------------------------------------------------------------
+# Release version resolution
+# ---------------------------------------------------------------------------
+
+@pytest.mark.parametrize(
+    "ref_type,ref_name,expected",
+    [
+        ("tag", "v9.9.9", "9.9.9"),
+        # A branch push must never turn the branch name into the version:
+        # that once produced GenInterfaceTC-main.zip and @main CDN URLs.
+        ("branch", "main", None),
+        (None, None, None),
+    ],
+)
+def test_version_comes_from_tag_refs_only(monkeypatch, ref_type, ref_name, expected):
+    for name, value in (("GITHUB_REF_TYPE", ref_type), ("GITHUB_REF_NAME", ref_name)):
+        if value is None:
+            monkeypatch.delenv(name, raising=False)
+        else:
+            monkeypatch.setenv(name, value)
+
+    assert normalized_version(None) == (expected or project_version())
+
+
+def test_explicit_version_wins_over_the_pushed_tag(monkeypatch):
+    monkeypatch.setenv("GITHUB_REF_TYPE", "tag")
+    monkeypatch.setenv("GITHUB_REF_NAME", "v9.9.9")
+
+    assert normalized_version("v1.2.3") == "1.2.3"
 
 
 # ---------------------------------------------------------------------------

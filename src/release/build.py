@@ -53,7 +53,18 @@ def project_version() -> str:
 
 
 def normalized_version(version: str | None) -> str:
-    raw = version or os.environ.get("GITHUB_REF_NAME") or project_version()
+    """Resolve the release version, without a leading ``v``.
+
+    An explicit ``--version`` wins. Under GitHub Actions the ref name is
+    used only for tag refs (``v0.8.1``): on a branch push it is the branch
+    name (``main``), which is not a version, so pyproject.toml decides.
+    """
+    tag_ref = (
+        os.environ.get("GITHUB_REF_NAME")
+        if os.environ.get("GITHUB_REF_TYPE") == "tag"
+        else None
+    )
+    raw = version or tag_ref or project_version()
     return raw[1:] if raw.startswith("v") else raw
 
 
@@ -355,7 +366,7 @@ def build_release(args: argparse.Namespace) -> dict:
 
 def parse_args() -> argparse.Namespace:
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("--version", help="Release version. Defaults to GITHUB_REF_NAME or pyproject.toml.")
+    parser.add_argument("--version", help="Release version. Defaults to the pushed tag under GitHub Actions, else pyproject.toml.")
     parser.add_argument("--repository", default=os.environ.get("GITHUB_REPOSITORY", DEFAULT_REPOSITORY), help="GitHub owner/repo for release URLs.")
     parser.add_argument("--output", type=Path, default=DEFAULT_RELEASE_DIR, help="Release output directory.")
     parser.add_argument("--webfont-source", type=Path, default=DEFAULT_WEBFONT_SOURCE, help="Built Gen Interface TC Regular webfont directory.")
