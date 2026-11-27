@@ -641,10 +641,12 @@ CI: `.github/workflows/pages.yml` runs the Python tests and builds the demo
 site on every pull request and push to `main`; only pushes to `main` (or a
 manual dispatch) upload the artifact and deploy it to GitHub Pages.
 `.github/workflows/release.yml` runs the tests, `make release`, and publishes
-`GenInterfaceTC-<version>.zip` as a GitHub Release on a `v*` tag push or a
-manual dispatch; the version always comes from `pyproject.toml`, and a tag
-that does not match it fails the run. See `src/release/README.md` for the
-same flow run locally (`make release` + `gh release upload`).
+`GenInterfaceTC-<version>.zip` as a GitHub Release. A push to `main` ships
+the `pyproject.toml` version when it has no release yet (and is a no-op
+otherwise), so a version bump is all a release takes; a `v*` tag push or a
+manual dispatch also publishes, and a tag that does not match the version
+fails the run. See `src/release/README.md` for the same flow run locally
+(`make release` + `gh release upload`).
 
 ## Dependencies
 

@@ -1,10 +1,16 @@
 name: Release Fonts
 
 # Builds every TTF from the vendored Inter + Noto Sans TC sources and
-# publishes them as a GitHub Release asset. The release version is the
-# `[project].version` in pyproject.toml; a `v*` tag push must match it.
+# publishes them as a GitHub Release asset. The release version is always
+# the `[project].version` in pyproject.toml.
+#
+# - push to main: releases that version if it has no release yet, so bumping
+#   the version (for example after syncing upstream) is all it takes to ship
+# - `v*` tag push: releases the tagged commit; the tag must match the version
+# - manual dispatch: (re)builds and publishes, optionally as a draft
 on:
   push:
+    branches: [main]
     tags: ['v*']
   workflow_dispatch:
     inputs:
@@ -16,17 +22,59 @@ on:
 permissions:
   contents: read
 
+# Queue instead of cancelling so a half-built release is never abandoned.
 concurrency:
   group: release
   cancel-in-progress: false
 
 jobs:
+  plan:
+    runs-on: ubuntu-latest
+    outputs:
+      version: ${{ steps.plan.outputs.version }}
+      tag: ${{ steps.plan.outputs.tag }}
+      publish: ${{ steps.plan.outputs.publish }}
+    steps:
+      - uses: actions/checkout@v7.0.1
+
+      - name: Decide whether this run publishes
+        id: plan
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          version="$(sed -n 's/^version *= *"\([^"]*\)"/\1/p' pyproject.toml | head -n 1)"
+          if [[ -z "$version" ]]; then
+            echo "::error::Could not read the version from pyproject.toml"
+            exit 1
+          fi
+          tag="v$version"
+          if [[ "$GITHUB_REF_TYPE" == "tag" && "$GITHUB_REF_NAME" != "$tag" ]]; then
+            echo "::error::Tag $GITHUB_REF_NAME does not match pyproject.toml version $version"
+            exit 1
+          fi
+
+          publish=true
+          # A plain push to main only ships a version that is not out yet.
+          if [[ "$GITHUB_EVENT_NAME" == "push" && "$GITHUB_REF_TYPE" == "branch" ]] \
+            && gh release view "$tag" --repo "$GITHUB_REPOSITORY" >/dev/null 2>&1; then
+            publish=false
+            echo "::notice::$tag is already released; nothing to publish."
+          fi
+
+          echo "version=$version" >> "$GITHUB_OUTPUT"
+          echo "tag=$tag" >> "$GITHUB_OUTPUT"
+          echo "publish=$publish" >> "$GITHUB_OUTPUT"
+
   release:
+    needs: plan
+    if: needs.plan.outputs.publish == 'true'
     runs-on: ubuntu-latest
     permissions:
       contents: write
     env:
       PYTHONPATH: src
+      VERSION: ${{ needs.plan.outputs.version }}
+      TAG: ${{ needs.plan.outputs.tag }}
     steps:
       - uses: actions/checkout@v7.0.1
 
@@ -44,36 +92,21 @@ jobs:
       - name: Run Python tests
         run: uv run --frozen --extra dev pytest
 
-      - name: Resolve release version
-        id: version
-        run: |
-          version="$(.venv/bin/python -c 'from project_metadata import project_version; print(project_version("."))')"
-          if [[ "$GITHUB_REF_TYPE" == "tag" && "$GITHUB_REF_NAME" != "v$version" ]]; then
-            echo "::error::Tag $GITHUB_REF_NAME does not match pyproject.toml version $version"
-            exit 1
-          fi
-          echo "version=$version" >> "$GITHUB_OUTPUT"
-          echo "tag=v$version" >> "$GITHUB_OUTPUT"
-
       # `make release` chains font -> webfont -> release.build, so the zip is
       # always packaged from fonts built in this run.
       - name: Build fonts and release assets
-        run: make release
+        run: make release FONT_JOBS="$(nproc)"
 
       - name: Verify release archive
-        env:
-          VERSION: ${{ steps.version.outputs.version }}
         run: |
           zip="dist/release/github/GenInterfaceTC-$VERSION.zip"
           test "$(unzip -Z1 "$zip" | grep -c '\.ttf$')" -eq 16
-          unzip -Z1 "$zip" | grep -q "^GenInterfaceTC-$VERSION/OFL.txt$"
+          unzip -Z1 "$zip" | grep -qx "GenInterfaceTC-$VERSION/OFL.txt"
           sha256sum "$zip"
 
       - name: Publish GitHub Release
         env:
           GH_TOKEN: ${{ github.token }}
-          VERSION: ${{ steps.version.outputs.version }}
-          TAG: ${{ steps.version.outputs.tag }}
           DRAFT: ${{ inputs.draft && '--draft' || '' }}
         run: |
           zip="dist/release/github/GenInterfaceTC-$VERSION.zip"

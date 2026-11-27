@@ -78,10 +78,12 @@ is intentionally not redistributed.
 
 `.github/workflows/release.yml` is the normal path: it runs the tests,
 `make release`, and publishes the zip as a GitHub Release. Bump
-`[project].version` in `pyproject.toml`, then either push a matching
-`v<version>` tag or run the **Release Fonts** workflow manually (it tags
-the commit it ran on). Re-running it for an existing release replaces the
-asset.
+`[project].version` in `pyproject.toml` and land it on `main`: the push
+releases that version if it has no release yet, tagging the commit it
+built. Pushes that do not change the version are a no-op. Pushing a
+matching `v<version>` tag or running the **Release Fonts** workflow
+manually also publishes, and re-running for an existing release replaces
+the asset.
 
 To publish by hand instead, run `make release` to produce the zip, then
 upload it to a GitHub Release with the `gh` CLI:
