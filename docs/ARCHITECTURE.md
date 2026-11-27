@@ -17,13 +17,14 @@ consumes the published webfont package.
 └─────────────────────────────┬──────────────────────────────────────┘
                               │
         ┌─────────────────────▼──────────────────────────┐
-        │  font/build.py  (per family × per weight)       │
+        │  font/build.py  (one job per weight)            │
         │                                                 │
         │   [1/3] Bake — font-baker, base-only            │
         │         Noto wght axis → static TTF             │
         │         metadataMode=inheritBase                │
         │         output.upm=2048                         │
-        │             ↓                                   │
+        │         (shared by both families)               │
+        │             ↓  then per family:                 │
         │   [2/3] Proportionalise — proportional.py       │
         │      palt → hmtx + punctuation ss09                │
         │         tracking (hmtx + normal-family vmtx)    │
@@ -35,8 +36,9 @@ consumes the published webfont package.
         │         CJK-conventional symbols on Noto        │
         │         output.upm=2048, metricsSource=sub      │
         │         project version + manufacturer stamp    │
-        │         normalize GSUB/GPOS coverage order      │
-        │         add default-ignorable cmap fillers      │
+        │         in-memory patch, saved once:            │
+        │           coverage order, vmtx, ss09/halt/vhal, │
+        │           default-ignorable cmap fillers        │
         │         validate final cmap / glyph references  │
         │             ↓                                   │
         │   dist/ttf/  (one TTF per family × weight)      │
@@ -69,7 +71,13 @@ consumes the published webfont package.
 ### 1. Build a Font Weight (`font.build`)
 
 ```
-For each (family, weight) in FAMILIES × WEIGHTS:
+For each weight in WEIGHTS:
+  → font-baker bake: variable Noto → static TTF
+                    (dist/intermediate/NotoSansTC-<Weight>-Inst.ttf)
+                    inheritBase passes designer/OFL/version
+                    through; only weight is stamped. The bake does not
+                    depend on the family, so both families reuse it.
+For each family in FAMILIES at that weight:
   → choose Inter source:
       - ExtraLight through Bold use vendor static Inter/InterDisplay TTFs
       - Thin and ExtraBold are instantiated from InterVariable.ttf:
@@ -78,15 +86,13 @@ For each (family, weight) in FAMILIES × WEIGHTS:
         The generated static instances are stamped back to usWeightClass
         100 / 800 so output metadata follows the public weight names, not
         the internal wght-axis coordinates.
-  → font-baker bake: variable Noto → static TTF
-                    inheritBase passes designer/OFL/version
-                    through; only weight is stamped
-  → reload inst, read baseline palt and vhal from Noto Variable and scale
+  → load the shared inst, read baseline palt and vhal from Noto Variable and scale
     both to the active 2048-UPM build grid
   → bake Noto palt at full strength except ss09 punctuation,
     whose palt is split into a 34% baked base + 66% ss09 residual
     (glyphs without palt keep metrics)
-  → make_proportional bakes palt → hmtx and removes palt/vpal/halt/vhal/vkrn;
+  → make_proportional bakes palt → hmtx (ss09 punctuation via reduced_palt)
+    and removes palt/vpal/halt/vhal/vkrn;
     horizontal palt residuals and baseline vhal records are held for final
     ss09 alternates while vertical vpal/vkrn behavior is not exposed
   → _apply_tracking widens advances + half-balances LSB
@@ -107,8 +113,10 @@ For each (family, weight) in FAMILIES × WEIGHTS:
                      metricsSource=sub anchors hhea on Inter
                      project version stamped into name metadata
                      manufacturer / manufacturerURL stamped
-  → reload/save final TTF once so GSUB/GPOS coverage tables are ordered
-    by the final merged glyph IDs
+  → load the merged TTF once and patch it in memory (saved once at the
+    end): re-sort GSUB/GPOS coverage tables by the final merged glyph IDs
+    (fontTools reorderGlyphs), then rescale CJK vmtx against the
+    in-memory proportional Noto
   → install punctuation-only ss09 against final glyph names: horizontal
     alternates use palt residuals, while vertical-form alternates use full
     baseline vhal deltas; without optional spacing, vertical writing stays
@@ -121,14 +129,27 @@ For each (family, weight) in FAMILIES × WEIGHTS:
     prevent literal composers from rendering tofu for emoji variation
     selectors or ZWJ after a base text symbol resolved to Gen Interface TC;
     format 14 UVS data is not modified.
-  → validate final TTF integrity: .notdef at GID 0, maxp count, cmap targets,
-    composite components, and GSUB/GPOS compilation
+  → save, then reload and validate final TTF integrity: .notdef at GID 0,
+    maxp count, cmap targets, composite components, and GSUB/GPOS compilation
 ```
 
-`font.build --jobs N` dispatches independent family/weight jobs in parallel.
-The Makefile uses `FONT_JOBS ?= 16`, so `make font` builds the full
-2-family × 8-weight TTF matrix concurrently by default. Intermediate Noto
-files are scoped by family and weight to keep parallel jobs from sharing paths.
+`font.build --jobs N` dispatches one job per weight in parallel; each job
+bakes Noto once and then builds every selected family from that bake. The
+Makefile uses `FONT_JOBS ?= 8`, so `make font` builds the full 2-family ×
+8-weight TTF matrix with one worker per weight. Jobs run as plain child
+interpreters (`src/parallel.py`) rather than `ProcessPoolExecutor`, whose
+spawn path has hung on macOS/pyenv (issue #33). SIGINT / SIGTERM are
+deferred while the runner is active (`deferred_signals`): they are recorded,
+checked at safe points, and re-raised only after every started child has been
+terminated and reaped (kill fallback after 10 s). A recorded signal wins
+over a child failure, which is kept as its `__cause__`. Handler swaps always run
+to completion: if a handler raises midway (for example a SIGINT taken by
+another thread, which Python still handles on the main thread), the swap is
+retried and the interruption re-raised only once every handler is set.
+Blocking both signals with `pthread_sigmask` on the calling thread narrows the
+window further where available, but is not relied on. The same cleanup applies on a child failure. `webfont.build` holds the deferral across its whole temp task
+directory lifetime. The shared Noto bake is
+scoped by weight; proportional intermediates are scoped by family and weight.
 
 ### 2. Subset for the Web (`webfont.build`)
 
@@ -262,8 +283,8 @@ Four sub-passes, all in-place on the inst:
    side, with a few optical exceptions such as small katakana i (`ィ`),
    small katakana ya (`ャ`), and small hiragana yo (`ょ`). Punctuation,
    including `U+30FB` (・), is intentionally not handled here: it passes
-   through tracking and tightens only when the explicit `ss09` feature is
-   enabled.
+   through tracking, already keeps the 34% palt base baked in by default,
+   and the explicit `ss09` feature applies the remaining tightening.
    The normal family also applies `verticalTracking = 9` design units to
    CJK vertical-body glyphs on the pre-merge Noto intermediate. This
    updates only `vmtx.advanceHeight`; top sidebearing / vertical origin stay
@@ -271,9 +292,6 @@ Four sub-passes, all in-place on the inst:
    a slightly looser rhythm. The Display family keeps `verticalTracking = 0`.
 4. **Bbox strip** (`_strip_extreme_glyphs`) — see [Vertical metrics]
    below.
-
-Optional **horizontal scale** (`xScale` family setting, currently unused)
-runs after the above when set, condensing CJK in x without touching y.
 
 ### Stage 3 — Merge with Inter
 
@@ -343,20 +361,17 @@ layout) miss those live adjustments. Gen Interface TC avoids a fully
 monospaced fallback by baking most palt values directly into `hmtx`, and by
 baking a reduced palt fraction for optional punctuation.
 
-`make_proportional` bakes most `palt` values into the static `hmtx` so the
-font reads proportional everywhere. When `runtime_palt` is provided together
-with `runtime_palt_base_scale`, the build bakes that fraction of each runtime
-record into the base metrics. For the production build, `install_runtime_palt`
-is disabled so the residual is not exposed as live `palt`; instead it is
-captured by codepoint and later reinstalled as punctuation-only `ss09` after the
-Inter merge. The project uses
+`make_proportional` bakes `palt` values into the static `hmtx` so the
+font reads proportional everywhere. Glyphs passed as `reduced_palt` get only
+`reduced_palt_scale` of their record baked into the base metrics; the build
+captures the residual by codepoint and installs it as punctuation-only `ss09`
+after the Inter merge (never as live `palt`). The project uses
 `RUNTIME_PALT_BASE_SCALE = 0.34`, so palt-off punctuation is already partially
 tightened (`-348` for the common `-1024` palt advance on the 2048-UPM build
 grid) while enabling `ss09` reaches the former full Noto palt target.
 The production build uses `PALT_FEATURE_CHARS` (48 chars) for horizontal
-`ss09` targets. The legacy vertical target constants stay empty
-(`SS09_VERTICAL_FEATURE_CHARS = ()`, `SS09_VERTICAL_FEATURE_GLYPHS = ()`)
-because vertical coverage comes directly from Noto's baseline `vhal` records.
+`ss09` targets. Vertical coverage comes directly from Noto's baseline `vhal`
+records.
 Encoded records are captured by codepoint and unmapped vertical alternates by
 glyph name. Noto `vpal` / `vkrn` behavior is not carried into the final runtime
 surface. This avoids double-applying palt to baked kana / Latin while exposing
@@ -459,9 +474,13 @@ That layout closure preserves the final font's GSUB `ss09` and GPOS
 `halt`/`vhal` records in the relevant subsets, enabling Chromium
 `text-spacing-trim` in both writing modes in the shipped webfonts; `chws` and
 `vchw` remain absent.
-Subset WOFF2 generation honors `--jobs`; for `jobs > 1` it uses
-`ThreadPoolExecutor` rather than process workers because the macOS/pyenv
-spawn path deadlocked under the full webfont task fan-out (issue #33).
+Subset WOFF2 generation honors `--jobs` (default: CPU count; the Makefile
+passes `WEBFONT_JOBS`, also the CPU count). fontTools subsetting is pure
+Python, so threads serialize on the GIL; for `jobs > 1` the tasks are sharded
+round-robin into plain child interpreters (`python -m webfont.build
+--subset-worker <tasks.json>`, run through `src/parallel.py`). This avoids the
+`ProcessPoolExecutor` spawn path that deadlocked on macOS/pyenv under the full
+webfont task fan-out (issue #33).
 
 ### Strategies
 
@@ -542,10 +561,14 @@ It uses the `cdn/*.css` entrypoints because the site links directly to
 jsDelivr.
 GitHub Pages deploys the build via `.github/workflows/pages.yml`.
 
+`site/index.html` includes the Google Search Console ownership verification
+meta tag for `https://gen.typesetting.jp/`. Keep it in the deployed HTML
+after verification so URL inspection and reindexing requests remain available.
+
 ## Tests
 
 ```bash
-PYTHONPATH=src python3 -m pytest        # full suite (~35s)
+PYTHONPATH=src python3 -m pytest        # full suite (~10s)
 ```
 
 Tests live under `tests/`, split by surface:
@@ -554,30 +577,31 @@ Tests live under `tests/`, split by surface:
   Noto Variable for tests that need real palt / vpal / vhal / vert / cmap data, and a
   hand-built minimal TrueType (`FontBuilder`) for whole-font mutation
   tests where 17 000 Noto glyphs would be wasteful.
-- **`tests/test_font_build.py`** — CLI build selection / parallel intermediate
-  path separation, CJK vertical body scaling, UPM design-unit scaling,
+- **`tests/test_font_build.py`** — CLI build selection / shared-bake and
+  family-scoped intermediate paths, CJK vertical body scaling, UPM design-unit scaling,
   project-version
   metadata forwarding
   (`SOURCE_UPM = 1000`, `TARGET_UPM = 2048`), `_glyph_codepoint`, `_reverse_cmap`,
   `_is_kana_or_punct`, `_is_kana_or_punct_codepoint`,
-  `_is_cjk_codepoint`, `_get_vert_alternates`, `_apply_x_scale`, `_strip_extreme_glyphs`,
+  `_is_cjk_codepoint`, `_get_vert_alternates`, `_strip_extreme_glyphs`,
   `_add_default_ignorable_glyphs`,
   `_apply_tracking`, `_apply_vertical_tracking`, `_apply_glyph_spacing`, `_glyphs_for_codepoints`,
   `_split_cmap_codepoint_glyph`, explicit palt/ss09 spacing policy, vertical
   baseline-vhal and ss09/vhal retarget checks, final TTF integrity validation, and
-  InterVariable edge-instance source selection for Thin / ExtraBold.
+  InterVariable edge-instance source selection for Thin / ExtraBold (each
+  edge instance is built once per module and shared across assertions).
 - **`src/font/verify_edge_instances.py`** — post-build verification for
   Thin / ExtraBold edge outputs. Confirms the generated InterVariable static
   instances keep the vendor static cmap / GSUB / GPOS surface, contain no
   variation tables, use the requested `wght` / `opsz` coordinates, and that
   final TTF metadata stays at public weights 100 / 800 without leaking
-  InterVariable axis names.
-- **`tests/test_proportional.py`** — `_read_palt`, `_read_vpal`,
+  InterVariable axis names. Legacy name IDs 1/2 are expected as
+  `<Family> <Weight>` / `Regular`; IDs 16/17 carry the family / weight.
+- **`tests/test_proportional.py`** — `_read_palt`,
   `_shift_glyph_x`, `_remove_prop_features`, `make_proportional` (palt
-  baking, optional runtime-palt reinstall, runtime-palt base/residual splitting,
-  reduced palt scaling, non-palt metric preservation, optional squeeze SB sidebearing math, palt_override
-  precedence, CFF rejection, LangSys index validity post-removal), plus
-  `ss09` construction and HarfBuzz shaping.
+  baking, reduced-palt base fraction for ss09 punctuation, non-palt metric
+  preservation, palt_override precedence, CFF rejection, LangSys index
+  validity post-removal), plus `ss09` construction and HarfBuzz shaping.
 - **`tests/test_release.py`** — public distribution contracts: GitHub
   asset URL shape (referenced by the site download button), npm package
   layout including `files` glob, generated README, `cdn/*.css` entrypoints,
@@ -589,8 +613,9 @@ Tests live under `tests/`, split by surface:
 
 | File | Tests | Verifies |
 |---|---|---|
-| `test_font_build.py` | 124 | CLI build selection and parallel intermediate path separation, CJK vertical body scaling/tracking, UPM scaling policy, project-version metadata forwarding, glyph-name parsing, reverse-cmap kana / punctuation classification, CJK classification, GSUB/GPOS walk, baseline palt/vhal policy including U+30FB split propagation, x-scale, bbox strip, default-ignorable zero-width glyph insertion, tracking, final TTF integrity validation, ss09/halt/vhal feature retargeting, final runtime feature scaling, InterVariable edge-instance compatibility |
-| `test_proportional.py` | 40 | palt/vpal extraction, cumulative SinglePos lookup reading, glyph translation, GPOS feature removal including vkrn, runtime-palt/vpal helper coverage + base/residual split + optional squeeze helper, ss09 construction + shaping including vertical no-op coverage |
+| `test_font_build.py` | 113 | CLI build selection, shared-bake / family-scoped intermediate paths, CJK vertical body scaling/tracking, UPM scaling policy, project-version metadata forwarding, glyph-name parsing, reverse-cmap kana / punctuation classification, CJK classification, GSUB/GPOS walk, baseline palt/vhal policy, bbox strip, default-ignorable zero-width glyph insertion, tracking, final TTF integrity validation, ss09/halt/vhal feature retargeting, final runtime feature scaling, InterVariable edge-instance compatibility |
+| `test_proportional.py` | 30 | palt extraction, cumulative SinglePos lookup reading, glyph translation, GPOS feature removal including vkrn, reduced-palt base fraction, ss09 construction + shaping including vertical no-op coverage |
+| `test_parallel.py` | 12 | Child-interpreter runner: SIGTERM to the parent, a signal mid-spawn, or a signal mid-cleanup still stops and reaps every child (incl. a SIGTERM-ignoring one); a failing child raises and stops its siblings; deferred SIGINT/SIGTERM re-raise on exit (winning over a block exception), restore handlers even when a signal lands mid-restore (directly or through another thread), roll back an interrupted setup, and are not shared with other threads |
 | `test_release.py` | 2 | GitHub asset URL contract, npm package layout (files glob, license, README, self-host/CDN CSS entrypoints at root) |
 | `test_webfont_build.py` | 43 | Range merge / dedup, unicode-range formatting incl. 5-digit, Big5 row mapping, subset plan placement / non-overlap / coverage, strategy parser edge cases |
 
@@ -598,22 +623,23 @@ Tests live under `tests/`, split by surface:
 
 | Command | Purpose |
 |---|---|
-| `make font` | Build TTF for both families × all weights with `FONT_JOBS ?= 16` |
+| `make font` | Build TTF for both families × all weights with `FONT_JOBS ?= 8` (one job per weight) |
 | `make verify-edge-instances` | Build Thin / ExtraBold and verify InterVariable edge instance + final TTF metadata |
 | `make webfont` | Build unicode-range subsets (depends on `font`) |
 | `make release` | Build GitHub zips + npm + Pages package (depends on `webfont`) |
-| `make webfont-benchmark` | Throttled fetch benchmark of slicing strategy |
+| `make webfont-benchmark` | Throttled fetch benchmark of slicing strategy (builds only normal Regular) |
 | `make npm-pack` | Dry-run npm package inspection |
 | `make npm-publish` | Publish to npm |
 | `make site` | Build the demo site (`site/dist/` doubles as the GitHub Pages artifact) |
 | `make serve` | Local Vite dev server for the site |
 | `make clean` | Remove `dist/` and `site/dist/` |
-| `python3 -m font.build --jobs 16 [family] [weight ...]` | Build the full matrix or a slice in parallel (e.g. `normal Regular`) |
+| `python3 -m font.build --jobs 8 [family] [weight ...]` | Build the full matrix or a slice in parallel (e.g. `normal Regular`) |
 | `python3 -m font.verify_edge_instances` | Verify built Thin / ExtraBold edge outputs |
 | `python3 -m pytest` | Run the test suite |
 
-CI: `.github/workflows/pages.yml` deploys the demo site to GitHub Pages
-on every push to `main`. Release packaging is run locally — see
+CI: `.github/workflows/pages.yml` runs the Python tests and builds the demo
+site on every pull request and push to `main`; only pushes to `main` (or a
+manual dispatch) upload the artifact and deploy it to GitHub Pages. Release packaging is run locally — see
 `src/release/README.md` for the `make release` + `gh release upload`
 flow.
 
@@ -621,7 +647,7 @@ flow.
 
 ### Python
 
-- `ofl-font-baker` (>= 0.4.7) — Composite font merge engine. Inherits
+- `ofl-font-baker` (>= 0.4.11) — Composite font merge engine. Inherits
   base/sub identity records via `metadataMode`. Drives Stage 1 (bake)
   and Stage 3 (merge) of the build pipeline. 0.4.0 added
   `subFont.excludeCodepoints` and glyph-name collision rename, used by
@@ -636,17 +662,76 @@ flow.
   stays on the active build grid. 0.4.7 omits empty optional name records,
   avoiding macOS Font Book warnings for blank designer / designer URL
   metadata.
-- `fonttools` (>= 4.47.0) — Font parsing, instancer, subsetter, GPOS / GSUB
+- `fonttools` (>= 4.67.0) — Font parsing, instancer, subsetter, GPOS / GSUB
   table editing.
-- `freetype-py` — Used by tooling around metrics inspection.
-- `brotli` — WOFF2 compression (transitive via fontTools).
-- `pytest` — Test runner.
+- `brotli` (>= 1.2.1) — Explicit WOFF2 compression dependency.
+- `pytest` (>= 9.1.1) — Test runner.
+- `uharfbuzz` (>= 0.57.0) — Development dependency so shaping tests run rather than skip.
+
+Version 0.4.11 is a performance release: it saves the merged font once
+(probing only GPOS for the hb.repack kern fallback), skips a redundant deep
+copy of Latin lookups, and removes quadratic glyph-order loops. All 16 TTFs
+and 2048 WOFF2 subsets built with it are table-identical to 0.4.10 builds,
+and `make font` dropped from ~58 s to ~45 s.
+Version 0.4.10 requires patched Brotli 1.2.1 or later; the font generation code is unchanged from 0.4.9.
+Version 0.4.9 adds guarded package export destinations and staged replacement with rollback to preserve existing exports on failure.
 
 ### Node.js (site only)
 
 - `vite` — Build tool / dev server.
 - The site has no dependency on the webfont source — it loads the
   published npm package via jsDelivr.
+
+### Reproducible development environment
+
+Python 3.15.1 (`.python-version`) and Node.js 24.22.1 LTS
+(`.node-version`) are the development and CI runtimes. Python requires
+3.11 or newer. Use uv 0.13.5 and `uv sync --frozen --extra dev`; `uv.lock`
+locks the build and test dependencies. `make` prefers `.venv/bin/python`
+when available. Activate that environment for direct Python commands.
+An optional local Node runtime under `.venv-node/bin` is also preferred by
+`make`; the user shell and system Node installation are unchanged.
+Install site dependencies with `npm ci` under `site/` using the pinned Node
+runtime. TypeScript remains on 6.0.3 because typescript-eslint 8.72.0
+requires TypeScript <6.1. HarfBuzz.js 1.6.4 uses the public ESM API;
+its generated composition shape data remains unchanged from 0.10.3.
+CI uses the same runtime files and frozen Python/npm dependency sets.
+
+For dependency upgrades, build both environments from the same source and
+compare the complete TTF and WOFF2 trees with
+`python scripts/compare_fonts.py BEFORE AFTER --output report.json`.
+The comparison checks every decompressed SFNT table and ignores only
+`head.created`, `head.modified`, and `head.checkSumAdjustment`.
+It reports raw byte equality separately. For differing tables it compares
+TTX data, unwrapping equivalent GSUB/GPOS Extension lookups; physical
+offset/layout differences are recorded as `encoding_only`. It fails on
+missing/added fonts or any remaining semantic difference. A difference requires investigation; it
+is not automatically treated as a visual regression.
+
+### October 2026 dependency verification
+
+This verification was performed upstream on Gen Interface JP, before this
+fork's first release; Gen Interface TC shares the same pipeline and locked
+dependencies. The references below are to the upstream JP artifacts.
+
+The reference is the published GitHub Release **v0.8.0** asset
+`GenInterfaceJP-0.8.0.zip` (SHA-256
+`7619cbc173941d0620d9f8c851c268c20f49237f3411369945e0aec50f222eb2`).
+All 16 rebuilt TTFs match its outlines, metrics, cmap, name and layout
+rules. Apart from timestamps/checksum adjustment, only `BASE` differs.
+fontTools 4.64.0 added BASE instancing (#4137): variable BASE coordinates
+are now resolved at the selected Noto weight and the variation store is
+removed. For Regular, horizontal `icfb` changes from -137 to -166 and
+`icft` from 1694 to 1722 (UPM 2048); `ideo` and `romn` stay unchanged.
+This is a real metadata change, not a byte-identical rebuild. Applications
+that use BASE alignment may behave differently. HarfBuzz shaping matches
+in all 512 tested cases across 16 fonts, including the complete cmap,
+Japanese/Latin samples, horizontal/vertical directions and ss09/halt/vhal.
+The existing edge-instance verifier has stale legacy-name expectations:
+it expects IDs 1/2 to contain the typographic family/weight, while both
+the published and rebuilt fonts use style-linked legacy names (e.g.
+`Gen Interface JP Thin` / `Regular`); IDs 16/17 carry the family/weight.
+Its eight name failures predate this environment update.
 
 ## Maintaining This Document
 
