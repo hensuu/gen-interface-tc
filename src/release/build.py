@@ -4,7 +4,8 @@
 Outputs:
 
 - dist/release/github/GenInterfaceTC-<version>.zip
-                                              (TTF, both families × all weights)
+                                              (TTF, both families × all weights,
+                                               plus one variable TTF per family)
 - dist/release/npm/                        (subset webfont package for npm)
 - dist/release/webfonts/gen-interface-tc/  (Pages-hosted mirror of the package)
 
@@ -30,6 +31,7 @@ from pathlib import Path
 from zipfile import ZIP_DEFLATED, ZipFile
 
 from font.build import DIST_TTF, FAMILIES, ROOT, WEIGHTS
+from font.variable import variable_family_name, variable_ttf_path
 from project_metadata import project_version as read_project_version
 
 ROOT_PATH = Path(ROOT)
@@ -73,7 +75,7 @@ def release_tag(version: str) -> str:
 
 
 def family_files(version: str) -> list[ReleaseFile]:
-    """Collect every TTF expected at dist/ttf/ for the GitHub Release zip.
+    """Collect every static and variable TTF for the GitHub Release zip.
 
     Archive paths are nested under a version-stamped root folder
     (``GenInterfaceTC-<version>/``) so that unzipping cleanly drops the
@@ -89,6 +91,13 @@ def family_files(version: str) -> list[ReleaseFile]:
             filename = f"{folder_prefix}-{weight_name}.ttf"
             path = DIST_TTF_PATH / family_name / filename
             files.append(ReleaseFile(path=path, archive_name=f"{root}/{family_name}/{filename}"))
+    # One variable TTF per family, each in its own family-named folder.
+    for family in FAMILIES.values():
+        path = Path(variable_ttf_path(family))
+        files.append(ReleaseFile(
+            path=path,
+            archive_name=f"{root}/{variable_family_name(family)}/{path.name}",
+        ))
     return files
 
 
@@ -96,7 +105,7 @@ def require_files(files: list[ReleaseFile]) -> None:
     missing = [str(file.path) for file in files if not file.path.is_file()]
     if missing:
         lines = "\n".join(f"  - {path}" for path in missing)
-        raise FileNotFoundError(f"Missing release input files:\n{lines}\nRun: make font")
+        raise FileNotFoundError(f"Missing release input files:\n{lines}\nRun: make font variable")
 
 
 def write_zip(

@@ -18,6 +18,7 @@ Common entry points:
 
 ```bash
 make font
+make variable
 make webfont
 make webfont-benchmark
 make release
@@ -28,6 +29,7 @@ Direct module execution is also possible when `src/` is on `PYTHONPATH`:
 
 ```bash
 PYTHONPATH=src python3 -m font.build
+PYTHONPATH=src python3 -m font.variable
 PYTHONPATH=src python3 -m webfont.build --all
 PYTHONPATH=src python3 -m release.build
 ```

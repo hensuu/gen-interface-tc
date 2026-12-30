@@ -46,6 +46,15 @@ consumes the published webfont package.
         └─────────────────────┬───────────────────────────┘
                               │
         ┌─────────────────────▼──────────────────────────┐
+        │  font/variable.py — variable fonts (wght)       │
+        │     8 masters per family through the same       │
+        │     build_family stages, Latin always from      │
+        │     InterVariable; fontTools varLib merge       │
+        │     dist/ttf/<Family> Variable/ (one per family)│
+        │     independent of the static TTFs above        │
+        └─────────────────────┬───────────────────────────┘
+                              │
+        ┌─────────────────────▼──────────────────────────┐
         │  webfont/build.py — unicode-range subsetting    │
         │     google-traditional-chinese strategy (default) →        │
         │     all.css + per-weight CSS + WOFF2 chunks     │
@@ -151,6 +160,36 @@ window further where available, but is not relied on. The same cleanup applies o
 directory lifetime. The shared Noto bake is
 scoped by weight; proportional intermediates are scoped by family and weight.
 
+### 1b. Build the Variable Fonts (`font.variable`)
+
+```
+For each weight in WEIGHTS (one job per weight):
+  → bake Noto exactly as the static build does, into the variable
+    build's own dist/intermediate/variable/ directory
+For each family at that weight:
+  → instantiate InterVariable at the family opsz and the weight's wght
+    (125 / 200 / 300 / 400 / 500 / 600 / 700 / 775) — every weight, not
+    only Thin / ExtraBold, so all masters share one point structure
+  → build_family(...) with that Latin source, writing
+    dist/intermediate/variable/<Prefix>-<Weight>-Master.ttf
+For each family (one job per family):
+  → load the 8 masters, require identical glyph order
+  → place the masters at Noto's design-space positions
+    (0, 0.136, 0.327, 0.5005, 0.6425, 0.769, 0.89, 1) and map the public
+    weights 100-800 onto them (this becomes avar)
+  → find glyphs whose non-anchor masters lie within 3 units of the line
+    between Thin / Regular / ExtraBold; drop those glyphs (glyf, hmtx,
+    vmtx) from the five non-anchor masters in memory
+  → fontTools varLib.build: fvar, avar, gvar, HVAR, VVAR, BASE and GPOS
+    variations; every glyph must end up with a gvar entry
+  → stamp family / PostScript / instance names and build STAT
+  → save dist/ttf/<Family> Variable/<Prefix>Variable.ttf, reload, validate
+```
+
+`font.variable --jobs N` runs the master jobs and then the merge jobs through
+the same child-interpreter runner as `font.build`. On 4 cores the masters take
+about 100 s and each merge about 60 s (peak about 1.3 GB per merge).
+
 ### 2. Subset for the Web (`webfont.build`)
 
 ```
@@ -171,8 +210,9 @@ Read dist/ttf/{family}/{family}-{weight}.ttf
 ### 3. Package & Publish (`release.build`)
 
 ```
-require dist/ttf/ + dist/webfont/gen-interface-tc/
-  → zip GenInterfaceTC-<version>.zip (TTF, all weights × both families)
+require dist/ttf/ (static + variable) + dist/webfont/gen-interface-tc/
+  → zip GenInterfaceTC-<version>.zip (TTF, all weights × both families,
+    plus one variable TTF per family)
   → copy webfont package → npm/      (with package.json + README.md)
   → copy webfont package → webfonts/ (Pages-hosted mirror)
   → add cdn/*.css entrypoints with version-pinned jsDelivr WOFF2 URLs
@@ -351,6 +391,90 @@ are also installed as GPOS SinglePos `halt` and `vhal` features so Chromium's
 CSS `text-spacing-trim` activates in either writing mode. Contextual `chws`
 and `vchw` are not created.
 
+## Variable Fonts (`font/variable.py`)
+
+One variable TTF per family, each with a single `wght` axis:
+
+| Family name | File | Axis |
+|---|---|---|
+| Gen Interface TC Variable | `GenInterfaceTCVariable.ttf` | `wght` 100-800, default 400 |
+| Gen Interface TC Display Variable | `GenInterfaceTCDisplayVariable.ttf` | `wght` 100-800, default 400 |
+
+The family names carry "Variable" (as Inter's "Inter Variable" does) so the
+variable and static fonts can be installed side by side. The two families
+stay separate files rather than an `opsz` axis: they differ in CJK tracking,
+which is a family-level policy here, not an optical-size one.
+
+### Masters
+
+A variable font needs every master to share glyph order and point
+structure. The static TTFs cannot serve as masters: ExtraLight through Bold
+use the vendor static Inter TTFs, whose outlines were built separately per
+weight (about 700 glyphs differ in point count from the variable source).
+The variable build therefore runs `build_family` again with an
+InterVariable instance as the Latin source for every weight. Everything
+else — Noto bake, palt baking, tracking, bbox strip, merge, ss09 / halt /
+vhal, default-ignorable glyphs — is the static pipeline unchanged, so a
+master differs from the static TTF of the same weight only in those Latin
+outlines (and by at most one unit in a few Latin advances). Thin and
+ExtraBold masters are identical to the static TTFs.
+
+### Axis mapping
+
+Noto Sans TC interpolates linearly between its Thin and Black masters in its
+own normalized (post-avar) space. `noto_design_positions` reads Noto's
+`fvar` / `avar` and converts each weight's Noto `wght` (100, 270, 355, 465,
+…, 900) into that space. The masters sit at those positions and the output
+`avar` maps the public weights onto them, so every Noto-sourced outline is
+a straight line along the output axis. Between two named weights both
+scripts interpolate linearly.
+
+The default instance is Regular. Software that ignores variations renders
+the default master, so it must not be Thin, even though a Thin default
+would halve the CJK variation data.
+
+### Sparse masters
+
+Because Noto outlines are linear along the axis, Thin, Regular and
+ExtraBold (the anchors) describe them completely. `_linear_glyphs` tests
+every glyph numerically: if each of the five other masters lies within
+`LINEAR_TOLERANCE = 3` units (2048 UPM) of the anchors' line — outline
+points and phantom points alike — the glyph is removed from those five
+masters before the merge. varLib treats them as sparse masters and stores
+two delta sets instead of seven. The tolerance covers the rounding noise
+of the static pipeline (1000-UPM instance, 2048-UPM scale, optical scale:
+up to about 3 units); real non-linearity fails the test and keeps all
+eight masters. Glyph names that the merge gives an Inter-sourced glyph
+(Inter's glyph order plus font-baker's `.sub` renames) skip the test and
+always keep all eight masters, so no Latin outline is approximated.
+
+Of 23 404 glyphs about 20 460 are stored with three masters. The variable
+TTF is about 18 MB (glyf 7 MB + gvar 10 MB), against 7.9 MB for one static
+weight.
+
+`hmtx` / `vmtx` entries are dropped together with the outline so HVAR /
+VVAR use the same masters as gvar for each glyph.
+
+### Names and STAT
+
+`_set_variable_names` writes Windows-only name records, mirroring Inter
+Variable: ID 1 / 4 `Gen Interface TC Variable`, ID 2 `Regular`, ID 6 / 25
+`GenInterfaceTCVariable`, no ID 16 / 17. The eight named instances reuse
+the static weight names with PostScript names
+`GenInterfaceTCVariable-<Weight>` (the Regular instance is the bare
+`GenInterfaceTCVariable`). STAT lists the eight weights; Regular is
+elidable and linked to Bold (700).
+
+### Verification
+
+`font.verify_variable` (`make verify-variable`) instantiates each variable
+font at every named weight and compares it with the master of that weight:
+identical glyph order and cmap; outlines, component offsets and advances
+within 1.5 units for glyphs stored with every master and within 4 units for
+anchor-only glyphs; and, when uharfbuzz is installed, identical glyph
+sequences and matching positions for sample text with default features,
+`ss09` and `halt`. It takes about four minutes.
+
 ## Proportional Metrics (`font/proportional.py`)
 
 CJK fonts ship full-width: every glyph occupies the same em-square
@@ -463,6 +587,9 @@ This font is a **horizontal-only UI / body face**.
 
 ## Webfont Subsetting (`webfont/build.py`)
 
+Only the static families are subset; the variable fonts are distributed as
+TTF in the release zip and have no webfont package yet.
+
 The TTF/WOFF2 outputs from `font.build` are too large to load whole on
 the web (~5 MB WOFF2 per weight). `webfont.build` slices each weight
 along Unicode ranges and emits one `@font-face` rule per slice with a
@@ -531,8 +658,9 @@ artifact set.
 Three downstream consumers, three outputs:
 
 - **GitHub Releases** (`dist/release/github/`) — single
-  `GenInterfaceTC-<version>.zip` containing all 16 TTFs (both families ×
-  8 weights). The asset filename embeds the version so each release is
+  `GenInterfaceTC-<version>.zip` containing all 16 static TTFs (both
+  families × 8 weights) and the 2 variable TTFs, each family in its own
+  folder. The asset filename embeds the version so each release is
   linkable unambiguously even after a newer "latest" lands. Full
   single-file WOFF2 is intentionally not redistributed — web delivery
   flows through the npm subset package below; self-hosters can convert
@@ -567,7 +695,7 @@ where text falls back to system fonts until that package exists.
 ## Tests
 
 ```bash
-PYTHONPATH=src python3 -m pytest        # full suite (~10s)
+PYTHONPATH=src python3 -m pytest        # full suite (~15s)
 ```
 
 Tests live under `tests/`, split by surface:
@@ -596,6 +724,13 @@ Tests live under `tests/`, split by surface:
   final TTF metadata stays at public weights 100 / 800 without leaking
   InterVariable axis names. Legacy name IDs 1/2 are expected as
   `<Family> <Weight>` / `Regular`; IDs 16/17 carry the family / weight.
+- **`tests/test_variable.py`** — the variable build on hand-built
+  eight-master fonts: Noto design positions, InterVariable coordinates for
+  every weight, anchor-only vs. every-master storage (linear, noisy,
+  non-linear and Latin-named glyphs), named weights reproducing their
+  masters, HVAR following the same masters as gvar, fvar / avar / STAT /
+  name records, rejection of mismatched or incompatible masters, and the
+  worker CLI.
 - **`tests/test_proportional.py`** — `_read_palt`,
   `_shift_glyph_x`, `_remove_prop_features`, `make_proportional` (palt
   baking, reduced-palt base fraction for ss09 punctuation, non-palt metric
@@ -615,7 +750,8 @@ Tests live under `tests/`, split by surface:
 | `test_font_build.py` | 113 | CLI build selection, shared-bake / family-scoped intermediate paths, CJK vertical body scaling/tracking, UPM scaling policy, project-version metadata forwarding, glyph-name parsing, reverse-cmap kana / punctuation classification, CJK classification, GSUB/GPOS walk, baseline palt/vhal policy, bbox strip, default-ignorable zero-width glyph insertion, tracking, final TTF integrity validation, ss09/halt/vhal feature retargeting, final runtime feature scaling, InterVariable edge-instance compatibility |
 | `test_proportional.py` | 30 | palt extraction, cumulative SinglePos lookup reading, glyph translation, GPOS feature removal including vkrn, reduced-palt base fraction, ss09 construction + shaping including vertical no-op coverage |
 | `test_parallel.py` | 12 | Child-interpreter runner: SIGTERM to the parent, a signal mid-spawn, or a signal mid-cleanup still stops and reaps every child (incl. a SIGTERM-ignoring one); a failing child raises and stops its siblings; deferred SIGINT/SIGTERM re-raise on exit (winning over a block exception), restore handlers even when a signal lands mid-restore (directly or through another thread), roll back an interrupted setup, and are not shared with other threads |
-| `test_release.py` | 6 | Version resolution (pushed tag vs. branch ref vs. pyproject), GitHub asset URL contract, npm package layout (files glob, license, README, self-host/CDN CSS entrypoints at root) |
+| `test_release.py` | 7 | Version resolution (pushed tag vs. branch ref vs. pyproject), release zip file list (16 static + 2 variable TTFs), GitHub asset URL contract, npm package layout (files glob, license, README, self-host/CDN CSS entrypoints at root) |
+| `test_variable.py` | 35 | Variable naming / paths, Noto design positions, sparse-master selection, instance fidelity, HVAR / gvar agreement, fvar / avar / STAT / name records, master validation, worker CLI |
 | `test_webfont_build.py` | 43 | Range merge / dedup, unicode-range formatting incl. 5-digit, Big5 row mapping, subset plan placement / non-overlap / coverage, strategy parser edge cases |
 
 ## Commands
@@ -624,8 +760,10 @@ Tests live under `tests/`, split by surface:
 |---|---|
 | `make font` | Build TTF for both families × all weights with `FONT_JOBS ?= 8` (one job per weight) |
 | `make verify-edge-instances` | Build Thin / ExtraBold and verify InterVariable edge instance + final TTF metadata |
+| `make variable` | Build the variable TTF of both families (builds its own masters; independent of `make font`) |
+| `make verify-variable` | Build the variable TTFs and compare every named weight with its master |
 | `make webfont` | Build unicode-range subsets (depends on `font`) |
-| `make release` | Build GitHub zips + npm + Pages package (depends on `webfont`) |
+| `make release` | Build GitHub zips + npm + Pages package (depends on `webfont` and `variable`) |
 | `make webfont-benchmark` | Throttled fetch benchmark of slicing strategy (builds only normal Regular) |
 | `make npm-pack` | Dry-run npm package inspection |
 | `make npm-publish` | Publish to npm |
@@ -634,6 +772,8 @@ Tests live under `tests/`, split by surface:
 | `make clean` | Remove `dist/` and `site/dist/` |
 | `python3 -m font.build --jobs 8 [family] [weight ...]` | Build the full matrix or a slice in parallel (e.g. `normal Regular`) |
 | `python3 -m font.verify_edge_instances` | Verify built Thin / ExtraBold edge outputs |
+| `python3 -m font.variable --jobs 8 [family]` | Build the variable TTFs (`normal`, `display` or `all`) |
+| `python3 -m font.verify_variable` | Verify built variable TTFs against their masters |
 | `python3 -m pytest` | Run the test suite |
 
 CI: `.github/workflows/release.yml` is the only workflow. Tests therefore
@@ -742,6 +882,8 @@ Update this file whenever a change touches:
 
 - the build pipeline shape (stage boundaries, file outputs, intermediate
   artefacts)
+- the variable font build (masters, axis mapping, sparse-master tolerance,
+  naming)
 - the proportional / tracking / bbox-strip policy
 - the webfont subsetting strategy or output layout
 - the release packaging surface (zip names, npm package shape, manifest

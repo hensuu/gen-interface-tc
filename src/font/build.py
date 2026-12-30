@@ -360,22 +360,38 @@ def _inter_variable_instance_path(
     )
 
 
-def _build_inter_variable_instance(
-    family: dict,
-    weight_num: int,
-    weight_name: str,
-    out_dir: str = INTERMEDIATE,
-) -> str:
-    """Instantiate InterVariable for the tuned Thin/ExtraBold Latin masters."""
-    config = INTER_VARIABLE_EDGE_WEIGHTS[weight_name]
+def _inter_variable_wght(weight_num: int, weight_name: str) -> int:
+    """Return the InterVariable wght coordinate behind a public weight.
+
+    Thin and ExtraBold use the tuned 125 / 775 coordinates; every other
+    weight sits on its nominal value.
+    """
+    config = INTER_VARIABLE_EDGE_WEIGHTS.get(weight_name)
+    if config is None:
+        return weight_num
     expected_weight = config["outputWeight"]
     if weight_num != expected_weight:
         raise ValueError(
             f"{weight_name} variable instance must be stamped as "
             f"usWeightClass {expected_weight}, got {weight_num}."
         )
+    return config["wght"]
+
+
+def _build_inter_variable_instance(
+    family: dict,
+    weight_num: int,
+    weight_name: str,
+    out_dir: str = INTERMEDIATE,
+) -> str:
+    """Instantiate InterVariable as the static Latin source for one weight.
+
+    The static build only calls this for the tuned Thin / ExtraBold edge
+    weights. The variable build calls it for every weight, because masters
+    instantiated from one variable source keep identical point structure.
+    """
     axes = {
-        "wght": config["wght"],
+        "wght": _inter_variable_wght(weight_num, weight_name),
         "opsz": family["interOpsz"],
     }
     if not os.path.isfile(INTER_VARIABLE):
@@ -1424,7 +1440,12 @@ def _final_ttf_path(family: dict, weight_name: str) -> str:
     return os.path.join(DIST_TTF, family_name, f"{file_name}.ttf")
 
 
-def _bake_noto_instance(weight_num: int, weight_name: str, noto_wght: int) -> str:
+def _bake_noto_instance(
+    weight_num: int,
+    weight_name: str,
+    noto_wght: int,
+    inst_path: str | None = None,
+) -> str:
     """Bake Noto Sans TC variable → static TTF (font-baker, base-only).
 
     The bake depends only on the weight, so both families share it.
@@ -1435,8 +1456,9 @@ def _bake_noto_instance(weight_num: int, weight_name: str, noto_wght: int) -> st
     moves every Noto glyph, including unmapped vertical alternates, onto
     Inter's 2048 UPM grid before the in-house spacing passes run.
     """
-    os.makedirs(INTERMEDIATE, exist_ok=True)
-    inst_path = _noto_instance_path(weight_name)
+    if inst_path is None:
+        inst_path = _noto_instance_path(weight_name)
+    os.makedirs(os.path.dirname(inst_path), exist_ok=True)
     print(f"    [1/3] Baking Noto Sans TC {weight_name} (wght={noto_wght})...")
     merge_fonts({
         "baseFont": {
@@ -1459,8 +1481,21 @@ def _bake_noto_instance(weight_num: int, weight_name: str, noto_wght: int) -> st
     return inst_path
 
 
-def build_family(family: dict, weight_num: int, weight_name: str, inst_path: str) -> str:
+def build_family(
+    family: dict,
+    weight_num: int,
+    weight_name: str,
+    inst_path: str,
+    *,
+    inter_path: str | None = None,
+    prop_path: str | None = None,
+    final_path: str | None = None,
+) -> str:
     """Build one family at one weight from a baked Noto instance.
+
+    ``inter_path`` / ``prop_path`` / ``final_path`` default to the static
+    build's sources and outputs. The variable build overrides them to build
+    interpolation masters next to, not on top of, the static fonts.
 
     Pipeline (after the shared Noto bake):
 
@@ -1486,10 +1521,12 @@ def build_family(family: dict, weight_num: int, weight_name: str, inst_path: str
     5. **Validate** the saved TTF's glyph order, cmap targets, composite
        components, and layout table compilation.
     """
-    inter_path = _inter_source_path(family, weight_num, weight_name)
+    if inter_path is None:
+        inter_path = _inter_source_path(family, weight_num, weight_name)
     if not os.path.isfile(inter_path):
         raise FileNotFoundError(f"Inter font not found: {inter_path}")
-    prop_path = _proportional_path(family, weight_name)
+    if prop_path is None:
+        prop_path = _proportional_path(family, weight_name)
 
     # ── Step 2: Convert to proportional + apply tracking ──
     font = TTFont(inst_path)
@@ -1568,7 +1605,9 @@ def build_family(family: dict, weight_num: int, weight_name: str, inst_path: str
     font.save(prop_path)
 
     # ── Step 3: Merge Inter + proportional Noto ──
-    final_path = _final_ttf_path(family, weight_name)
+    if final_path is None:
+        final_path = _final_ttf_path(family, weight_name)
+    os.makedirs(os.path.dirname(final_path), exist_ok=True)
     print(f"    [3/3] Merging {family['interPrefix']} + proportional Noto...")
     baseline_offset = _scale_design_unit(BASELINE_OFFSET, TARGET_UPM)
     merge_config = {

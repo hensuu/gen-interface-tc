@@ -92,15 +92,17 @@ jobs:
       - name: Run Python tests
         run: uv run --frozen --extra dev pytest
 
-      # `make release` chains font -> webfont -> release.build, so the zip is
-      # always packaged from fonts built in this run.
+      # `make release` chains font -> webfont -> variable -> release.build, so
+      # the zip is always packaged from fonts built in this run.
       - name: Build fonts and release assets
         run: make release FONT_JOBS="$(nproc)"
 
       - name: Verify release archive
         run: |
           zip="dist/release/github/GenInterfaceTC-$VERSION.zip"
-          test "$(unzip -Z1 "$zip" | grep -c '\.ttf$')" -eq 16
+          # 16 static TTFs (2 families x 8 weights) + 2 variable TTFs
+          test "$(unzip -Z1 "$zip" | grep -c '\.ttf$')" -eq 18
+          test "$(unzip -Z1 "$zip" | grep -c 'Variable\.ttf$')" -eq 2
           unzip -Z1 "$zip" | grep -qx "GenInterfaceTC-$VERSION/OFL.txt"
           sha256sum "$zip"
 

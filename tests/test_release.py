@@ -19,6 +19,7 @@ import pytest
 
 from release.build import (
     copy_webfont_package,
+    family_files,
     github_asset_urls,
     normalized_version,
     project_version,
@@ -57,6 +58,27 @@ def test_explicit_version_wins_over_the_pushed_tag(monkeypatch):
     monkeypatch.setenv("GITHUB_REF_NAME", "v9.9.9")
 
     assert normalized_version("v1.2.3") == "1.2.3"
+
+
+# ---------------------------------------------------------------------------
+# GitHub Release zip contents
+# ---------------------------------------------------------------------------
+
+def test_release_zip_lists_static_and_variable_ttfs():
+    """`.github/workflows/release.yml` counts these entries after the build:
+    16 static TTFs plus one variable TTF per family, each family in its own
+    folder under the version-stamped root.
+    """
+    names = [file.archive_name for file in family_files("1.2.3")]
+
+    assert len(names) == len(set(names)) == 18
+    assert all(name.startswith("GenInterfaceTC-1.2.3/") for name in names)
+    assert "GenInterfaceTC-1.2.3/Gen Interface TC/GenInterfaceTC-Regular.ttf" in names
+    assert [name for name in names if name.endswith("Variable.ttf")] == [
+        "GenInterfaceTC-1.2.3/Gen Interface TC Variable/GenInterfaceTCVariable.ttf",
+        "GenInterfaceTC-1.2.3/Gen Interface TC Display Variable/"
+        "GenInterfaceTCDisplayVariable.ttf",
+    ]
 
 
 # ---------------------------------------------------------------------------

@@ -8,6 +8,7 @@ Download `GenInterfaceTC-<version>.zip` below, unzip it, and install the TTFs.
 
 - **Gen Interface TC** — 內文與 UI / body & UI（8 字重 / weights, Thin 100 – ExtraBold 800）
 - **Gen Interface TC Display** — 標題 / headings & display（8 字重 / weights）
+- **Gen Interface TC Variable** / **Gen Interface TC Display Variable** — 可變字型 / variable fonts（`wght` 100 – 800）
 - `OFL.txt` — SIL Open Font License 1.1
 
 ## 來源 / Sources

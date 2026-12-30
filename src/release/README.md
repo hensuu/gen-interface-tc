@@ -18,6 +18,7 @@ This target runs:
 ```bash
 PYTHONPATH=src python3 -m font.build
 PYTHONPATH=src python3 -m webfont.build --all --clean --strategy google-traditional-chinese
+PYTHONPATH=src python3 -m font.variable
 PYTHONPATH=src python3 -m release.build
 ```
 
@@ -66,6 +67,7 @@ GitHub Release assets are written to:
 ```text
 dist/release/github/
   GenInterfaceTC-<version>.zip   # TTF, all weights × both families
+                                 # + one variable TTF per family
 ```
 
 The asset filename embeds the version so each release can be linked

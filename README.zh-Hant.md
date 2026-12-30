@@ -24,9 +24,13 @@ Gen Interface TC 是為數位介面設計的字型，追求西文與繁體中文
 - 700: Bold
 - 800: ExtraBold
 
+### 可變字型
+
+兩個字族各有一個可變字型（`wght` 軸，100–800），字族名稱為 **Gen Interface TC Variable** 與 **Gen Interface TC Display Variable**，可與靜態字重同時安裝。
+
 ## 下載
 
-兩個字族、所有字重的 TTF 發佈於 [Releases 頁面](https://github.com/hensuu/gen-interface-tc/releases/latest)，檔名為 `GenInterfaceTC-<version>.zip`。
+兩個字族、所有字重的 TTF 以及兩個可變字型發佈於 [Releases 頁面](https://github.com/hensuu/gen-interface-tc/releases/latest)，檔名為 `GenInterfaceTC-<version>.zip`。
 
 ## 建置
 
@@ -34,8 +38,9 @@ Gen Interface TC 是為數位介面設計的字型，追求西文與繁體中文
 
 ```bash
 uv sync --frozen --extra dev
-make font     # 在 dist/ttf/ 產生字型
-make release  # 建置網頁字型子集與 release 壓縮檔
+make font     # 在 dist/ttf/ 產生靜態字型
+make variable # 在 dist/ttf/ 產生可變字型
+make release  # 建置所有字型、網頁字型子集與 release 壓縮檔
 ```
 
 建置流程詳見 [`docs/ARCHITECTURE.md`](docs/ARCHITECTURE.md)。

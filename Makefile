@@ -18,6 +18,7 @@ NPM_CACHE ?= $(CURDIR)/.npm-cache
 
 .PHONY: all clean \
         font verify-edge-instances \
+        variable verify-variable \
         webfont webfont-benchmark \
         release npm-pack npm-publish-dry-run npm-publish \
         site serve
@@ -27,7 +28,7 @@ all: release
 
 
 # ---------------------------------------------------------------------------
-# src/font  —  TTF for both families × all weights
+# src/font  —  TTF for both families × all weights, plus variable TTFs
 # ---------------------------------------------------------------------------
 
 # Outputs land under dist/ttf/<Family>/. Web delivery goes through
@@ -38,6 +39,17 @@ font:
 verify-edge-instances:
 	$(PY) -m font.build --jobs $(FONT_JOBS) all Thin ExtraBold
 	$(PY) -m font.verify_edge_instances
+
+# One variable TTF (wght 100-800) per family, under
+# dist/ttf/<Family> Variable/. Builds its own interpolation masters, so it
+# does not depend on `make font`.
+variable:
+	$(PY) -m font.variable --jobs $(FONT_JOBS)
+
+# Instantiate the variable fonts at every named weight and compare them
+# with the masters they were built from.
+verify-variable: variable
+	$(PY) -m font.verify_variable
 
 
 # ---------------------------------------------------------------------------
@@ -64,7 +76,7 @@ webfont-benchmark:
 # src/release  —  GitHub Release zips, npm package, Pages-hosted mirror
 # ---------------------------------------------------------------------------
 
-release: webfont
+release: webfont variable
 	$(PY) -m release.build
 
 # Inspect the npm package that will be published (no upload, no tarball).

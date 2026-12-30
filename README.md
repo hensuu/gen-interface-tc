@@ -24,9 +24,13 @@ This project is a fork of [Gen Interface JP](https://github.com/yamatoiizuka/gen
 - 700: Bold
 - 800: ExtraBold
 
+### Variable
+
+Each family also comes as a single variable font with a `wght` axis (100–800), named **Gen Interface TC Variable** and **Gen Interface TC Display Variable** so it can be installed next to the static weights.
+
 ## Download
 
-TTFs for both families and all weights are available on the [Releases page](https://github.com/hensuu/gen-interface-tc/releases/latest) as `GenInterfaceTC-<version>.zip`.
+TTFs for both families and all weights, plus the two variable fonts, are available on the [Releases page](https://github.com/hensuu/gen-interface-tc/releases/latest) as `GenInterfaceTC-<version>.zip`.
 
 ## Build
 
@@ -34,8 +38,9 @@ Requires Python 3.15 and [uv](https://docs.astral.sh/uv/).
 
 ```bash
 uv sync --frozen --extra dev
-make font     # Generate fonts under dist/ttf/
-make release  # Build web font subsets and the release zip
+make font     # Generate static fonts under dist/ttf/
+make variable # Generate the variable fonts under dist/ttf/
+make release  # Build all fonts, web font subsets and the release zip
 ```
 
 Build pipeline details are in [`docs/ARCHITECTURE.md`](docs/ARCHITECTURE.md).
